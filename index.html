@@ -1,0 +1,1725 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<title>سبورات تنقيب البيانات</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: one reading column; each lesson is a whiteboard (drawing on top, marker notes below, pager at the bottom) */
+:root{
+  --bg:#e9eeec; --board:#fbfcfb; --ink:#1c2a2b; --muted:#566869; --line:#cdd7d4; --row:#eef3f1;
+  --m1:#4750c4; --m2:#cf5226; --m3:#15845f; --m4:#c53636; --ax:#97a6a3;
+  --f-in:#e3e5fb; --f-hid:#fbe6dc; --f-out:#dcf3ea; --f-bias:#e8edeb; --f-bad:#fadede;
+  --f-body:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  --f-mono:"IBM Plex Mono",Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121819; --board:#1a2425; --ink:#e7efed; --muted:#9bafac; --line:#2e3c3d; --row:#212f30;
+    --m1:#9299f4; --m2:#f08d61; --m3:#52c99d; --m4:#f07272; --ax:#5f716f;
+    --f-in:#2b2f66; --f-hid:#5a2e1c; --f-out:#134a37; --f-bias:#2a3637; --f-bad:#5a2222;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121819; --board:#1a2425; --ink:#e7efed; --muted:#9bafac; --line:#2e3c3d; --row:#212f30;
+  --m1:#9299f4; --m2:#f08d61; --m3:#52c99d; --m4:#f07272; --ax:#5f716f;
+  --f-in:#2b2f66; --f-hid:#5a2e1c; --f-out:#134a37; --f-bias:#2a3637; --f-bad:#5a2222;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.8;padding-inline:16px;padding-block:28px 56px}
+.wrap{max-width:760px;margin-inline:auto;display:flex;flex-direction:column;gap:40px}
+header{display:flex;flex-direction:column;gap:10px}
+h1{font-size:30px;font-weight:600;line-height:1.3;margin:0;text-wrap:balance}
+h2{font-size:22px;font-weight:600;line-height:1.4;margin:0;text-wrap:balance}
+p{margin:0}
+.lead{color:var(--muted);max-width:60ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--board);border-radius:999px;padding:4px 16px;font-size:15px}
+nav a:hover{border-color:var(--m1)}
+section{display:flex;flex-direction:column;gap:12px;scroll-margin-top:16px}
+.recipe{color:var(--muted)}
+.recipe b{color:var(--ink);font-weight:600}
+.board{background:var(--board);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--m1)}
+button:focus-visible,nav a:focus-visible{outline:2px solid var(--m1);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.chips button{flex:1 1 auto}
+.scroller{overflow-x:auto}
+.scroller svg{display:block;width:100%;min-width:520px;height:auto}
+.st{fill:var(--muted);font:500 15px var(--f-body)}
+.sn{fill:var(--ink);font:600 15px var(--f-body)}
+.notes{border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px;min-height:290px}
+.count{font-size:13px;color:var(--muted)}
+.cap{font-size:17px;font-weight:600;line-height:1.7}
+.math{display:flex;flex-direction:column;gap:6px}
+.mrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;background:var(--row);border-radius:8px;padding:7px 12px}
+.mrow .k{font-size:14px;color:var(--muted)}
+.mrow .v{font-family:var(--f-mono);font-size:15px;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.mrow .v.ar{font-family:var(--f-body)}
+.note{color:var(--muted);font-size:15px}
+.pager{display:flex;gap:10px}
+.pager .next{flex:2;background:var(--ink);color:var(--board);border-color:var(--ink);font-weight:500}
+.pager .prev{flex:1}
+.term{display:inline-block;direction:ltr;unicode-bidi:isolate;font:500 0.82em var(--f-mono);background:var(--row);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin:0 3px;color:var(--ink);line-height:1.6;vertical-align:baseline}
+.part{font-size:17px;font-weight:600;margin:10px 0 0}
+.chap{color:var(--m2);font-weight:600}
+.sx{fill:var(--ink);font:400 12px var(--f-body)}
+.diffgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.diff{background:var(--board);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.diff h3{font-size:16px;font-weight:600;line-height:1.7;margin:0}
+.tw{overflow-x:auto}
+.diff table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6}
+.diff th,.diff td{border-top:1px solid var(--line);padding:6px 6px;text-align:right;vertical-align:top}
+.diff th{color:var(--muted);font-weight:500}
+.diff code{font-family:var(--f-mono);font-size:13px;direction:ltr;unicode-bidi:isolate}
+.trap{font-size:14px;color:var(--muted);margin:0}
+.trap b{color:var(--m4)}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+<header>
+  <h1>سبورات تنقيب البيانات</h1>
+  <p class="lead">سبورات لكل الشباتر من 1 إلى 13، تمشي معك خطوة خطوة. وفي آخر الصفحة قسم للأشياء المتشابهة اللي ينخلط بينها. والأسئلة المذكورة في السبورات كلها أسئلة جت فعلاً في اختبارات سابقة. اضغط زر التالي وراقب الرسمة وهي تتغير، وما تحتاج تحسب شي بنفسك.</p>
+  <nav aria-label="السبورات">
+    <a href="#c1" dir="ltr">1 · Introduction to Data Mining</a>
+    <a href="#c2" dir="ltr">2 · Introduction to Machine Learning</a>
+    <a href="#c3" dir="ltr">3 · Linear Regression</a>
+    <a href="#lr" dir="ltr">4 · Logistic Regression</a>
+    <a href="#nn" dir="ltr">5 · Neural Networks</a>
+    <a href="#cv" dir="ltr">6 · Cross-Validation and Model Selection</a>
+    <a href="#km" dir="ltr">7 · K-means Clustering</a>
+    <a href="#tx" dir="ltr">8 · Text Classification</a>
+    <a href="#dt" dir="ltr">9 · Decision Tree</a>
+    <a href="#ls" dir="ltr">10 · Large-scale Machine Learning</a>
+    <a href="#svm" dir="ltr">11 · SVM</a>
+    <a href="#pca" dir="ltr">12 · PCA</a>
+    <a href="#nb" dir="ltr">13 · Naive Bayes Classifier</a>
+    <a href="#diff">الفروقات</a>
+  </nav>
+</header>
+
+<section id="c1">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 1</span> · Introduction to Data Mining</h2>
+  <p class="recipe">هذا الشابتر مشروح من الأسئلة اللي جت فعلاً في الاختبارات السابقة بس، بدون أي إضافة من السلايدات. أكثر سؤال تكرر في المادة كلها هو مراحل <span class="term" dir="ltr">data mining process</span> الست.</p>
+  <div class="board" id="b-c1"></div>
+</section>
+
+<section id="c2">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 2</span> · Introduction to Machine Learning</h2>
+  <p class="recipe">هذا الشابتر مشروح من الأسئلة اللي جت فعلاً بس. والسؤال الوحيد منه هو الفرق بين <span class="term" dir="ltr">Supervised</span> و <span class="term" dir="ltr">Unsupervised</span>، وجاء مرتين.</p>
+  <div class="board" id="b-c2"></div>
+</section>
+
+<section id="c3">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 3</span> · Linear Regression</h2>
+  <p class="recipe">المحاضرة الثالثة. نتعلم خط <span class="term" dir="ltr">hypothesis</span> يتوقع رقم، ونقيس غلطه بـ<span class="term" dir="ltr">cost function</span>، ونصغّر الغلط بـ<span class="term" dir="ltr">Gradient Descent</span>. وبعدها نوسّعه لأكثر من خاصية، ونوحّد مقياس الخصائص، ونخليه منحني.</p>
+  <h3 class="part">الجزء الأول: الفرضية والتكلفة والنزول التدريجي</h3>
+  <div class="board" id="b-h3a"></div>
+  <h3 class="part">الجزء الثاني: مثال النزول التدريجي دورة دورة</h3>
+  <div class="board" id="b-gd"></div>
+  <h3 class="part">الجزء الثالث: عدة متغيرات، وتوحيد المقياس، وكثير الحدود</h3>
+  <div class="board" id="b-h3c"></div>
+</section>
+
+<section id="lr">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 4</span> · Logistic Regression</h2>
+  <p class="recipe">المحاضرة الرابعة. النموذج أربع حركات: <b>اجمع</b> المدخلات بأوزانها <span class="term" dir="ltr">z = wᵀx + b</span>، <b>اعصر</b> المجموع بـ<span class="term" dir="ltr">sigmoid</span>، <b>قرّر</b> عند <span class="term" dir="ltr">0.5</span>، ثم <b>قِس</b> الخطأ <span class="term" dir="ltr">cross-entropy</span> وعدّل الأوزان.</p>
+  <div class="board" id="b-lr"></div>
+</section>
+
+<section id="nn">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 5</span> · Neural Networks</h2>
+  <p class="recipe">المحاضرة الخامسة. كل <span class="term" dir="ltr">neuron</span> يسوي نفس الوصفة: <b>اضرب</b> كل مدخل في <span class="term" dir="ltr">weight</span>، <b>اجمع</b> مع <span class="term" dir="ltr">bias</span>، ثم <b>اعصر</b> الناتج بـ<span class="term" dir="ltr">sigmoid</span>.</p>
+  <div class="board" id="b-nn"></div>
+</section>
+
+<section id="cv">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 6</span> · Cross-Validation and Model Selection</h2>
+  <p class="recipe">المحاضرة السادسة. كيف نختار أفضل نموذج ونقدّر أداءه الحقيقي: إما <b>نقسم</b> البيانات <span class="term" dir="ltr">train / validation / test</span>، أو <b>ندوّر</b> الاختبار على أجزاء <span class="term" dir="ltr">K-Fold</span> لما البيانات قليلة.</p>
+  <div class="board" id="b-cv"></div>
+</section>
+
+<section id="km">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 7</span> · K-means Clustering</h2>
+  <p class="recipe">المحاضرة السابعة. حركتين تتكرر لين يثبت كل شي: <b>وزّع</b> كل نقطة على أقرب <span class="term" dir="ltr">centroid</span>، ثم <b>حرّك</b> كل مركز لـ<span class="term" dir="ltr">mean</span> نقاطه. النقاط الست وحساباتها مثال توضيحي، أما جدول التشغيلات ومنحنى <span class="term" dir="ltr">Elbow</span> فمن ملخص المادة.</p>
+  <div class="board" id="b-km"></div>
+</section>
+
+<section id="tx">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 8</span> · Text Classification</h2>
+  <p class="recipe">المحاضرة الثامنة. نحوّل النص لأرقام بـ<span class="term" dir="ltr">TF-IDF</span>، يعني كلمة <b>متكررة</b> في المستند و<b>نادرة</b> في غيره، ثم ندخل المتجه في شبكة عصبية تصنّف الرسالة.</p>
+  <div class="board" id="b-tx"></div>
+</section>
+
+<section id="dt">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 9</span> · Decision Tree</h2>
+  <p class="recipe">المحاضرة التاسعة. الشجرة أسئلة ورا بعض. وخوارزمية <span class="term" dir="ltr">ID3</span> تبنيها بطريقة <span class="term" dir="ltr">greedy</span>: في كل خطوة <b>تحسب</b> <span class="term" dir="ltr">Information Gain</span> لكل خاصية، و<b>تختار</b> الأعلى، و<b>تكرر</b> على الفروع غير الصافية.</p>
+  <div class="board" id="b-dt"></div>
+</section>
+
+<section id="ls">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 10</span> · Large-scale Machine Learning</h2>
+  <p class="recipe">المحاضرة العاشرة. المشكلة: <span class="term" dir="ltr">Batch Gradient Descent</span> يجمع على كل الأمثلة في كل خطوة، ومع مية مليون مثال يصير بطيء. الحلول: <b>قلّل</b> الأمثلة في كل خطوة <span class="term" dir="ltr">SGD</span> و <span class="term" dir="ltr">Mini-batch</span>، أو <b>تعلّم</b> من البيانات وهي توصل <span class="term" dir="ltr">Online learning</span>، أو <b>وزّع</b> الجمع على أجهزة <span class="term" dir="ltr">Map-reduce</span>.</p>
+  <div class="board" id="b-ls"></div>
+</section>
+
+<section id="svm">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 11</span> · Support Vector Machines (SVM)</h2>
+  <p class="recipe">المحاضرة الحادية عشر. الخوارزمية تدور على أعرض <b>شارع</b> <span class="term" dir="ltr">margin</span> يفصل الفئتين، والنقاط اللي على حافته هي <span class="term" dir="ltr">support vectors</span>. ولو ما فصلها خط، <b>ننقلها</b> لفضاء أعلى بـ<span class="term" dir="ltr">kernel</span>. مثال السلايدات من 24 إلى 26 تلقاه في زر مثال السلايدات.</p>
+  <div class="board" id="b-svm"></div>
+</section>
+
+<section id="pca">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 12</span> · Dimensionality Reduction (PCA)</h2>
+  <p class="recipe">المحاضرة الثانية عشر. نلقى <b>اتجاه</b> <span class="term" dir="ltr">u(1)</span> يمشي مع النقاط، ثم <b>نسقط</b> كل نقطة عليه <span class="term" dir="ltr">projection</span>، فتصير النقطة برقم واحد بدل رقمين. وأفضل اتجاه هو اللي <span class="term" dir="ltr">projection error</span> فيه أصغر. فيها سؤالين من الاختبارات السابقة، في زري المقارنة بالانحدار والتطبيق.</p>
+  <div class="board" id="b-pca"></div>
+</section>
+
+<section id="nb">
+  <h2 dir="ltr" style="text-align:right"><span class="chap">Chapter 13</span> · Naive Bayes Classifier</h2>
+  <p class="recipe">المحاضرة الثالثة عشر. ما فيه أوزان ولا تدريب بالنزول: <b>عدّ</b> من الجدول احتمال كل جواب واحتمال كل قيمة بشرط الجواب، ثم <b>اضرب</b> الكسور اللي تطابق اليوم، و<b>اختر</b> الأكبر <span class="term" dir="ltr">argmax</span>. السلايدات المكتوب عليها <span class="term" dir="ltr">optional</span> ما دخلت السبورة.</p>
+  <div class="board" id="b-nb"></div>
+</section>
+
+<section id="diff">
+  <h2>أشياء تتشابه وهي مختلفة</h2>
+  <p class="recipe">مفاهيم من شباتر مختلفة شكلها أو اسمها متشابه، والخلط بينها يضيّع درجات. كل بطاقة فيها الفرق في جدول، وتحتها <b>الفخ</b> اللي يطيح فيه أغلب الطلاب.</p>
+  <div class="diffgrid">
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">Linear Regression</span> و <span class="term" dir="ltr">Logistic Regression</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th>الخطي</th><th>اللوجستي</th></tr>
+      <tr><td>المهمة</td><td>توقع رقم</td><td>تصنيف فئة</td></tr>
+      <tr><td>الفرضية</td><td><code dir="ltr">h = θᵀx</code></td><td><code dir="ltr">h = σ(θᵀx)</code></td></tr>
+      <tr><td>دالة التكلفة</td><td><code dir="ltr">MSE</code></td><td><code dir="ltr">cross-entropy</code></td></tr>
+      <tr><td>التحديث</td><td colspan="2">نفس الشكل بالضبط، الفرق في <code dir="ltr">h</code> فقط</td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> اسمه انحدار لكنه للتصنيف، مو لتوقع رقم.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">Linear Regression</span> و <span class="term" dir="ltr">PCA</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th>الانحدار</th><th>المكونات الرئيسية</th></tr>
+      <tr><td>المسافة اللي نصغّرها</td><td>رأسية <code dir="ltr">d1</code></td><td>عمودية على الخط <code dir="ltr">d2</code></td></tr>
+      <tr><td>الهدف <code dir="ltr">y</code></td><td>موجود</td><td>غير موجود</td></tr>
+      <tr><td>الغرض</td><td><span class="term" dir="ltr">prediction</span></td><td><span class="term" dir="ltr">dimensionality reduction</span></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> الرسمتين فيها خط بين نقاط، والفرق كله في اتجاه الخطوط الصغيرة. سؤال تكرر في الاختبارات.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">Logistic Regression</span> و <span class="term" dir="ltr">SVM</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th>اللوجستي</th><th>المتجهات الداعمة</th></tr>
+      <tr><td>قيم الفئات</td><td><code dir="ltr">0 , 1</code></td><td><code dir="ltr">−1 , +1</code></td></tr>
+      <tr><td>الناتج</td><td>احتمال</td><td>جهة النقطة من الشارع</td></tr>
+      <tr><td>النقاط المؤثرة</td><td>كل النقاط</td><td><span class="term" dir="ltr">support vectors</span> بس</td></tr>
+      <tr><td>الهدف</td><td>أقل <span class="term" dir="ltr">cost</span></td><td>أعرض <span class="term" dir="ltr">margin</span></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> الاثنين يستخدمون <code dir="ltr">wᵀx + b</code>، لكن الفئة السالبة صفر في الأول وسالب واحد في الثاني.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">Logistic Regression</span> و <span class="term" dir="ltr">Neural Network</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th>اللوجستي</th><th>الشبكة</th></tr>
+      <tr><td>الحجم</td><td>عصبون واحد</td><td>طبقات عصبونات</td></tr>
+      <tr><td>الخصائص</td><td>يدخلها الإنسان</td><td>تتعلمها <span class="term" dir="ltr">hidden layer</span></td></tr>
+      <tr><td>المشترك</td><td colspan="2">نفس <span class="term" dir="ltr">sigmoid</span> ونفس <span class="term" dir="ltr">cross-entropy</span></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> الانحدار اللوجستي هو شبكة عصبية بدون طبقة مخفية.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">Sigmoid</span> و <span class="term" dir="ltr">Softmax</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th>السيغمويد</th><th>سوفت ماكس</th></tr>
+      <tr><td>عدد النواتج</td><td>رقم واحد</td><td><code dir="ltr">K</code> أرقام</td></tr>
+      <tr><td>المجموع</td><td>لا يلزم</td><td>مجموعها واحد</td></tr>
+      <tr><td>المعادلة</td><td><code dir="ltr">1 ÷ (1 + e^−z)</code></td><td><code dir="ltr">e^zk ÷ Σ e^zj</code></td></tr>
+      <tr><td>الاستخدام</td><td><span class="term" dir="ltr">binary</span></td><td><span class="term" dir="ltr">multi-class</span></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> الاثنين يطلعون أرقام بين صفر وواحد، لكن سوفت ماكس يوزّع واحد صحيح على كل الفئات.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">Binary</span> و <span class="term" dir="ltr">Categorical Cross-Entropy</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th>الثنائي</th><th>متعدد الفئات</th></tr>
+      <tr><td>المعادلة</td><td><code dir="ltr">−[y log ŷ + (1−y) log(1−ŷ)]</code></td><td><code dir="ltr">−Σ yk log pk</code></td></tr>
+      <tr><td>شكل الجواب</td><td><code dir="ltr">0 / 1</code></td><td><span class="term" dir="ltr">one-hot</span></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> الاثنين في النهاية يصيرون سالب لوغاريتم احتمال الفئة الصحيحة، والأرقام في الملخص محسوبة بزر <code dir="ltr">ln</code>.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">One-vs-Rest</span> و <span class="term" dir="ltr">Softmax</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th>واحد ضد الباقي</th><th>سوفت ماكس</th></tr>
+      <tr><td>عدد النماذج</td><td><code dir="ltr">K</code> مصنفات منفصلة</td><td>نموذج واحد</td></tr>
+      <tr><td>مجموع الاحتمالات</td><td>ما يلزم يكون واحد</td><td>واحد دايماً</td></tr>
+      <tr><td>القرار</td><td colspan="2">الاثنين <code dir="ltr">argmax</code></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> الاثنين حلول لتعدد الفئات، لكن الأول يبني عدة نماذج ثنائية.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">Batch</span> و <span class="term" dir="ltr">Mini-batch</span> و <span class="term" dir="ltr">SGD</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th dir="ltr">Batch</th><th dir="ltr">Mini-batch</th><th dir="ltr">SGD</th></tr>
+      <tr><td>أمثلة كل تحديث</td><td><code dir="ltr">m</code></td><td><code dir="ltr">b</code></td><td><code dir="ltr">1</code></td></tr>
+      <tr><td>تحديثات مع <code dir="ltr">m = 1000</code> و <code dir="ltr">b = 10</code></td><td><code dir="ltr">1</code></td><td><code dir="ltr">100</code></td><td><code dir="ltr">1000</code></td></tr>
+      <tr><td>المسار</td><td>ناعم</td><td>وسط</td><td>متعرج</td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> كلمة <span class="term" dir="ltr">batch</span> داخل <span class="term" dir="ltr">mini-batch</span> ما تعني كل البيانات. ومثال المحاضرة الرابعة بثلاث حالات كان <span class="term" dir="ltr">Batch GD</span>.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">SGD</span> و <span class="term" dir="ltr">Online learning</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th dir="ltr">SGD</th><th dir="ltr">Online</th></tr>
+      <tr><td>البيانات</td><td>مخزنة ومخلوطة</td><td>توصل باستمرار</td></tr>
+      <tr><td>المثال</td><td><code dir="ltr">(x(i) , y(i))</code></td><td><code dir="ltr">(x , y)</code> بدون رقم</td></tr>
+      <tr><td>بعد الاستخدام</td><td>نرجع له في المرور الجاي</td><td>يُرمى</td></tr>
+      <tr><td>الميزة</td><td>سرعة</td><td>يتأقلم مع التغير</td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> الاثنين يحدّثون بمثال واحد وبنفس المعادلة، والفرق في مصدر البيانات.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">Mini-batch</span> و <span class="term" dir="ltr">Map-reduce</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th dir="ltr">Mini-batch</th><th dir="ltr">Map-reduce</th></tr>
+      <tr><td>تقسيم البيانات</td><td>قطع</td><td>قطع</td></tr>
+      <tr><td>تشتغل القطع</td><td>ورا بعض</td><td>بنفس الوقت على أجهزة</td></tr>
+      <tr><td>عدد التحديثات</td><td>تحديث لكل قطعة</td><td>تحديث واحد بعد <span class="term" dir="ltr">Combine</span></td></tr>
+      <tr><td>النتيجة تساوي</td><td>شي بين الاثنين</td><td><span class="term" dir="ltr">Batch GD</span> بالضبط</td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> الرسمتين فيها بيانات مقطّعة، لكن الأول يسرّع بتقليل الأمثلة، والثاني يسرّع بتوزيع الشغل.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">Map-reduce</span> و <span class="term" dir="ltr">Multi-core</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th dir="ltr">Map-reduce</th><th dir="ltr">Multi-core</th></tr>
+      <tr><td>من يحسب</td><td>عدة أجهزة</td><td>أنوية جهاز واحد</td></tr>
+      <tr><td>الفكرة</td><td colspan="2">نفسها: قسّم الجمع، ثم <span class="term" dir="ltr">Combine results</span></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> نفس الرسمة بالضبط، والفرق بس في الكلمة المكتوبة على الصناديق.</p>
+  </article>
+
+  <article class="diff">
+    <h3>الحرف <code dir="ltr">K</code> في كل شابتر</h3>
+    <div class="tw"><table>
+      <tr><th>الشابتر</th><th>معناه</th></tr>
+      <tr><td dir="ltr">K-means</td><td>عدد المجموعات</td></tr>
+      <tr><td dir="ltr">Multi-class</td><td>عدد الفئات</td></tr>
+      <tr><td dir="ltr">PCA</td><td>عدد الأبعاد بعد التقليل</td></tr>
+      <tr><td dir="ltr">SVM</td><td>دالة الكيرنل <code dir="ltr">K(xi , xj)</code></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> نفس الحرف بأربعة معاني. اقرأ الشابتر قبل ما تفسر الحرف.</p>
+  </article>
+
+  <article class="diff">
+    <h3>الرموز <code dir="ltr">m</code> و <code dir="ltr">n</code> و <code dir="ltr">b</code></h3>
+    <div class="tw"><table>
+      <tr><th>الرمز</th><th>معناه</th></tr>
+      <tr><td dir="ltr">m</td><td>عدد الأمثلة، يعني الصفوف</td></tr>
+      <tr><td dir="ltr">n</td><td>عدد الخصائص، يعني الأعمدة</td></tr>
+      <tr><td dir="ltr">b</td><td>حجم القطعة في <span class="term" dir="ltr">mini-batch</span></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> لعنة الأبعاد تصير لما <code dir="ltr">n</code> أكبر من <code dir="ltr">m</code>، يعني خصائص أكثر من الأمثلة.</p>
+  </article>
+
+  <article class="diff">
+    <h3>دالة التكلفة <code dir="ltr">J</code> في كل شابتر</h3>
+    <div class="tw"><table>
+      <tr><th>الشابتر</th><th>شكلها</th></tr>
+      <tr><td dir="ltr">Linear Regression</td><td><code dir="ltr">(1/2m) Σ (h − y)²</code></td></tr>
+      <tr><td dir="ltr">Logistic Regression</td><td><code dir="ltr">−(1/m) Σ [y log h + (1−y) log(1−h)]</code></td></tr>
+      <tr><td dir="ltr">K-means</td><td><code dir="ltr">(1/m) Σ ‖x − μ‖²</code></td></tr>
+      <tr><td dir="ltr">SVM</td><td><code dir="ltr">‖w‖² ÷ 2</code> مع شرط</td></tr>
+      <tr><td dir="ltr">Naive Bayes</td><td>ما فيه، نعدّ بس</td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> كلها اسمها <span class="term" dir="ltr">cost</span>، لكن كل وحدة تقيس شي مختلف.</p>
+  </article>
+
+  <article class="diff">
+    <h3>المسافات في الشباتر</h3>
+    <div class="tw"><table>
+      <tr><th>الشابتر</th><th>المسافة</th></tr>
+      <tr><td dir="ltr">K-means</td><td>بين نقطة ومركز: <span class="term" dir="ltr">Euclidean</span></td></tr>
+      <tr><td dir="ltr">SVM</td><td>بين نقطة وخط: <code dir="ltr">|wᵀx + b| ÷ ‖w‖</code></td></tr>
+      <tr><td dir="ltr">PCA</td><td>عمودية على الخط: <span class="term" dir="ltr">projection error</span></td></tr>
+      <tr><td dir="ltr">Linear Regression</td><td>رأسية: الفرق في <code dir="ltr">y</code></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> في الأولى يصغّرها، وفي الثانية يكبّرها للنقاط الداعمة، وفي الأخيرتين يصغّر مجموعها.</p>
+  </article>
+
+  <article class="diff">
+    <h3>زيادة الأبعاد وتقليلها</h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th>زيادة</th><th>تقليل</th></tr>
+      <tr><td>الأمثلة</td><td><span class="term" dir="ltr">polynomial features</span> و <span class="term" dir="ltr">kernel</span></td><td><span class="term" dir="ltr">PCA</span></td></tr>
+      <tr><td>السبب</td><td>عشان خط واحد يفصل الفئات</td><td>ضغط وسرعة ورسم</td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> الاثنين يغيرون الخصائص، لكن باتجاهين متعاكسين.</p>
+  </article>
+
+  <article class="diff">
+    <h3>علاج <span class="term" dir="ltr">overfitting</span></h3>
+    <div class="tw"><table>
+      <tr><th>الطريقة</th><th>الحكم</th></tr>
+      <tr><td dir="ltr">Regularization</td><td>الحل الصح</td></tr>
+      <tr><td dir="ltr">PCA</td><td>استخدام سيئ</td></tr>
+      <tr><td>بيانات أكثر</td><td>تفيد عند <span class="term" dir="ltr">high variance</span> بس</td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> تقليل الخصائص ممكن يشتغل، لكن السلايدات تعتبره طريقة غلط.</p>
+  </article>
+
+  <article class="diff">
+    <h3><span class="term" dir="ltr">Naive Bayes</span> و <span class="term" dir="ltr">Logistic Regression</span></h3>
+    <div class="tw"><table>
+      <tr><th>الجانب</th><th>بايز الساذج</th><th>اللوجستي</th></tr>
+      <tr><td>الناتج</td><td colspan="2">الاثنين احتمال <code dir="ltr">P(y | x)</code></td></tr>
+      <tr><td>طريقة التعلم</td><td>عدّ من الجدول</td><td><span class="term" dir="ltr">Gradient Descent</span></td></tr>
+      <tr><td>الافتراض</td><td>الخصائص مستقلة</td><td>ما يفترض</td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> بايز الساذج ما فيه أوزان ولا تحديث، كله كسور من الجدول.</p>
+  </article>
+
+  <article class="diff">
+    <h3><code dir="ltr">P(A | B)</code> و <code dir="ltr">P(B | A)</code> و <code dir="ltr">P(A , B)</code></h3>
+    <div class="tw"><table>
+      <tr><th>الرمز</th><th>معناه</th></tr>
+      <tr><td dir="ltr">P(A | B)</td><td>احتمال A بشرط إن B صار</td></tr>
+      <tr><td dir="ltr">P(B | A)</td><td>العكس، ويطلع بمعادلة بايز</td></tr>
+      <tr><td dir="ltr">P(A , B)</td><td>الاثنين مع بعض، وللمستقلين حاصل ضرب</td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> <code dir="ltr">P(Sunny | Yes) = 2/9</code> مقامها أيام نعم، مو كل الأيام الأربعة عشر.</p>
+  </article>
+
+  <article class="diff">
+    <h3>كلمة <span class="term" dir="ltr">normalization</span> بثلاث معاني</h3>
+    <div class="tw"><table>
+      <tr><th>المكان</th><th>المعنى</th></tr>
+      <tr><td dir="ltr">Feature scaling</td><td>توحيد مقياس الخصائص، مثل <span class="term" dir="ltr">Min-Max</span> و <span class="term" dir="ltr">Z-score</span></td></tr>
+      <tr><td dir="ltr">Softmax</td><td>القسمة على المجموع عشان يصير واحد</td></tr>
+      <tr><td dir="ltr">Naive Bayes</td><td>نفس القسمة: <code dir="ltr">0.0141 ÷ 0.0209 = 0.67</code></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> الأول يغيّر البيانات قبل التدريب، والاثنين الباقيين يغيرون النواتج.</p>
+  </article>
+
+  <article class="diff">
+    <h3>مقاييس <span class="term" dir="ltr">confusion matrix</span></h3>
+    <div class="tw"><table>
+      <tr><th>المقياس</th><th>المقام</th></tr>
+      <tr><td dir="ltr">Accuracy</td><td>كل الخانات</td></tr>
+      <tr><td dir="ltr">Precision</td><td>عمود اللي توقعهم موجب</td></tr>
+      <tr><td dir="ltr">Recall</td><td>صف اللي حقيقتهم موجبة</td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> جدول المحاضرة الخامسة يبدأ بصفر، وجدول محاضرة المتجهات الداعمة يبدأ بالموجب. اقرأ العناوين قبل ما تعدّ.</p>
+  </article>
+
+  <article class="diff">
+    <h3>اختيار الجواب: <code dir="ltr">argmax</code> أو العتبة</h3>
+    <div class="tw"><table>
+      <tr><th>الطريقة</th><th>القرار</th></tr>
+      <tr><td dir="ltr">Sigmoid</td><td>عتبة <code dir="ltr">0.5</code></td></tr>
+      <tr><td dir="ltr">One-vs-Rest</td><td><code dir="ltr">argmax</code></td></tr>
+      <tr><td dir="ltr">Softmax</td><td><code dir="ltr">argmax</code></td></tr>
+      <tr><td dir="ltr">Naive Bayes</td><td><code dir="ltr">argmax</code></td></tr>
+      <tr><td dir="ltr">SVM</td><td>إشارة <code dir="ltr">wᵀx + b</code></td></tr>
+    </table></div>
+    <p class="trap"><b>الفخ:</b> <code dir="ltr">argmax</code> يرجّع رقم الفئة، مو قيمة الاحتمال.</p>
+  </article>
+
+  </div>
+</section>
+
+<footer>مبنية على ملخص مادة تنقيب البيانات. الأرقام مقرّبة لخانتين أو أربع حسب الملخص.</footer>
+</div>
+
+<script>
+(function(){
+var NS='http://www.w3.org/2000/svg',G=null,R=22;
+function v(n){return 'var(--'+n+')';}
+function E(tag,at,p){var e=document.createElementNS(NS,tag);for(var k in at){e.setAttribute(k,at[k]);}(p||G).appendChild(e);return e;}
+function T(x,y,s,cls){var t=E('text',{x:x,y:y,'class':cls||'st','text-anchor':'middle','dominant-baseline':'central'});if(!/[\u0600-\u06FF]/.test(s)){t.setAttribute('direction','ltr');}t.textContent=s;return t;}
+function L(x1,y1,x2,y2,c,w,dash){var a={x1:x1,y1:y1,x2:x2,y2:y2,style:'stroke:'+v(c)+';stroke-width:'+(w||1)+';stroke-linecap:round'};if(dash){a['stroke-dasharray']=dash;}return E('line',a);}
+var RAMP={inp:['f-in','m1'],hid:['f-hid','m2'],out:['f-out','m3'],bias:['f-bias','ax']};
+function N(x,y,label,ramp,hl,r){var c=RAMP[ramp];E('circle',{cx:x,cy:y,r:r||R,style:'fill:'+v(c[0])+';stroke:'+v(c[1])+';stroke-width:'+(hl?3.5:1.5)});if(label){T(x,y,label,'sn');}}
+function A(a,b,hl,ra,rb){
+  var dx=b[0]-a[0],dy=b[1]-a[1],d=Math.sqrt(dx*dx+dy*dy),ux=dx/d,uy=dy/d,c=hl?'m2':'ax';
+  ra=ra===undefined?R:ra;rb=rb===undefined?R:rb;
+  var ex=b[0]-ux*(rb+2),ey=b[1]-uy*(rb+2);
+  L(a[0]+ux*ra,a[1]+uy*ra,ex-ux*6,ey-uy*6,c,hl?2.5:1);
+  E('polygon',{points:[ex,ey,ex-ux*9-uy*4.5,ey-uy*9+ux*4.5,ex-ux*9+uy*4.5,ey-uy*9-ux*4.5].map(function(n){return n.toFixed(1);}).join(' '),style:'fill:'+v(c)});
+}
+
+/* ---------- gradient descent ---------- */
+function gd(t,showErr){
+  function px(x){return 60+x*140;}function py(y){return 270-y*36;}
+  var X=[1,2,3],Y=[2,4,6];
+  L(60,270,640,270,'ax');L(60,270,60,14,'ax');
+  for(var a=1;a<=4;a++){T(px(a),287,String(a));}
+  for(var b=2;b<=6;b+=2){T(40,py(b),String(b));}
+  if(t!==null){
+    if(showErr){X.forEach(function(x,k){var e=t*x-Y[k];if(Math.abs(e)<0.005){return;}L(px(x),py(t*x),px(x),py(Y[k]),'m4',2,'5 4');T(px(x)+34,(py(t*x)+py(Y[k]))/2,e.toFixed(2).replace('-','−'));});}
+    var xe=t*4>7?7/t:4;L(px(0),py(0),px(xe),py(t*xe),'m1',3.5);
+  }
+  X.forEach(function(x,k){E('circle',{cx:px(x),cy:py(Y[k]),r:7,style:'fill:'+v('m3')});});
+  T(560,30,t===null?'الميلان: ؟':'الميلان: '+t.toFixed(2),'sn');
+}
+var S_GD=[
+{d:function(){gd(null);},cap:'عندنا ثلاث نقاط خضراء، ونبي خط يمر عليها.',math:[['معادلة الخط','y = θ × x']],note:'الرمز θ هو ميلان الخط وبس. كل ما كبر، ارتفع الخط. إحنا ما نعرف قيمته، والخوارزمية شغلتها تلقاه.'},
+{d:function(){gd(0);},cap:'نبدأ بأي تخمين. خلّنا نقول إن الميلان صفر.',math:[['الخط يصير','y = 0 × x = 0']],note:'شف الخط الأزرق: منسدح على الأرض وبعيد عن النقاط.'},
+{d:function(){gd(0,true);},cap:'نقيس كم الخط بعيد عن كل نقطة. هذي الخطوط الحمراء.',math:[['النقطة الأولى','0 − 2 = −2'],['النقطة الثانية','0 − 4 = −4'],['النقطة الثالثة','0 − 6 = −6']],note:'كلها سالبة، يعني الخط تحت النقاط ولازم نرفعه.'},
+{d:function(){gd(0,true);},cap:'نلخّص الأخطاء الثلاثة في رقم واحد اسمه الميل.',math:[['نضرب كل خطأ في x حقته','(−2×1) + (−4×2) + (−6×3) = −28'],['نقسم على عدد النقاط','−28 ÷ 3 = −9.33']],note:'الإشارة سالبة معناها ارفع الخط. والرقم كبير معناه إحنا بعيدين مرة.'},
+{d:function(){gd(0.933);},cap:'نتحرك، بس ما نمشي المسافة كلها. نأخذ عُشرها فقط.',math:[['عُشر الميل','9.33 × 0.1 = 0.93'],['الميلان الجديد','0 + 0.93 = 0.93']],note:'هذا العُشر هو معدل التعلم ألفا. نمشي شوي شوي عشان ما نطمر فوق الهدف. وشف الخط ارتفع. كذا خلصت دورة كاملة.'},
+{d:function(){gd(0.933,true);},cap:'الدورة الثانية: نفس الشغل بالضبط، بس من المكان الجديد.',math:[['الأخطاء الجديدة','−1.07 , −2.13 , −3.20'],['الميل الجديد','−4.98']],note:'الخطوط الحمراء قصرت، والميل صغر، لأننا قربنا من النقاط.'},
+{d:function(){gd(1.431);},cap:'نتحرك مرة ثانية بعُشر الميل.',math:[['عُشر الميل','4.98 × 0.1 = 0.50'],['الميلان الجديد','0.93 + 0.50 = 1.43']],note:'الخطوة هالمرة أصغر من اللي قبلها، بدون ما نغيّر شي. الخوارزمية تهدّي لحالها.'},
+{d:function(){gd(1.697,true);},cap:'الدورة الثالثة.',math:[['الميل','−2.66'],['عُشر الميل','0.27'],['الميلان الجديد','1.43 + 0.27 = 1.70']],note:'نفس القصة: قسنا، لخّصنا، تحركنا.'},
+{d:function(){gd(1.838,true);},cap:'الدورة الرابعة.',math:[['الميل','−1.42'],['عُشر الميل','0.14'],['الميلان الجديد','1.70 + 0.14 = 1.84']],note:'الخط صار قريب جداً من النقاط.'},
+{d:function(){gd(2,true);},cap:'لو كملنا نفس الدورات، الخط يركب على النقاط عند الميلان اثنين.',math:[['الأخطاء','0 , 0 , 0'],['الميل','0'],['الخطوة','0']],note:'لما الميل يصير صفر، الخطوة تصير صفر، والخوارزمية توقف لحالها. هذا كل الموضوع.'}
+];
+
+/* ---------- neural networks ---------- */
+function neuron(o){
+  var ins=[[120,45,'x1','θ1'],[120,115,'x2','θ2'],[120,185,'x3','θ3']],b=[120,258],c=[370,150];
+  ins.forEach(function(n){A(n,c,o.w,R,36);if(o.w){T(215,n[1]+(150-n[1])*0.38-12,n[3]);}});
+  A(b,c,o.b,R,36);if(o.b){T(215,258+(150-258)*0.38+14,'θ0');}
+  A(c,[540,150],false,36,0);
+  ins.forEach(function(n){N(n[0],n[1],n[2],'inp');});
+  N(b[0],b[1],'1','bias',o.b);
+  N(c[0],c[1],o.s?'Σ':'?','out',o.s,36);
+  T(570,150,'h','sn');
+}
+function sigmoid(){
+  function px(z){return 100+(z+6)*40;}function py(u){return 250-u*200;}
+  L(100,250,580,250,'ax');L(340,260,340,30,'ax');
+  L(100,50,580,50,'ax',1,'4 4');L(100,150,580,150,'ax',1,'4 4');
+  var pts=[];for(var z=-6;z<=6.01;z+=0.25){pts.push(px(z).toFixed(1)+','+py(1/(1+Math.exp(-z))).toFixed(1));}
+  E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v('m1')+';stroke-width:3.5;stroke-linecap:round'});
+  E('circle',{cx:340,cy:150,r:6,style:'fill:'+v('m2')});
+  T(80,50,'1');T(74,150,'0.5');T(80,250,'0');
+  T(100,272,'−6');T(340,276,'0');T(580,272,'6');T(612,250,'z');
+}
+function net(o){
+  var I=[[110,40,'x0','bias'],[110,110,'x1','inp'],[110,180,'x2','inp'],[110,250,'x3','inp']];
+  var H=[[340,75,'a0','bias'],[340,145,'a1','hid'],[340,215,'a2','hid']],O=[570,145];
+  I.forEach(function(a){[1,2].forEach(function(j){A(a,H[j],o.l1||o.into===j);});});
+  H.forEach(function(h){A(h,O,o.into===3);});
+  I.forEach(function(a){N(a[0],a[1],a[2],a[3]);});
+  H.forEach(function(h,j){N(h[0],h[1],h[2],h[3],o.node===j);});
+  N(O[0],O[1],'h','out',o.into===3);
+  if(o.lab){T(110,290,'الطبقة الأولى');T(340,290,'الطبقة الثانية');T(570,290,'الطبقة الثالثة');}
+}
+function multi(o){
+  var I=[[110,80],[110,150],[110,220]],H=[[320,80],[320,150],[320,220]],O=[[520,45],[520,115],[520,185],[520,255]];
+  var names=['مشاة','سيارة','دراجة','شاحنة'];
+  I.forEach(function(a){H.forEach(function(h){A(a,h,false);});});
+  H.forEach(function(h){O.forEach(function(q){A(h,q,false);});});
+  I.forEach(function(a){N(a[0],a[1],'','inp');});
+  H.forEach(function(h){N(h[0],h[1],'','hid');});
+  O.forEach(function(q,k){N(q[0],q[1],o.lab?(k===1?'0.9':'0.1'):'','out',o.lab&&k===1);if(o.lab){T(600,q[1],names[k],'sn');}});
+  if(o.mn){T(110,275,'400 مدخل');T(600,150,'10 مخارج');}
+}
+function ex(st){
+  var x1=[110,90],x2=[110,210],h1=[340,90],h2=[340,210],o=[570,150];
+  A(x1,h1,st===1);A(x2,h1,st===1);A(x1,h2,st===3);A(x2,h2,st===3);A(h1,o,st===4);A(h2,o,st===4);
+  T(200,76,'0.4');T(214,124,'−0.2');T(214,178,'0.6');T(200,226,'0.8');
+  T(455,102,'0.7');T(455,200,'−0.5');
+  T(340,50,'b = 0.1');T(340,252,'b = −0.1');T(570,198,'b = 0.2');
+  T(62,90,'x1');T(62,210,'x2');
+  N(x1[0],x1[1],'0.5','inp');N(x2[0],x2[1],'1.0','inp');
+  N(h1[0],h1[1],st>=2?'0.71':'h1','hid',st===1||st===2);
+  N(h2[0],h2[1],st>=3?'0.65':'h2','hid',st===3);
+  N(o[0],o[1],st>=4?'0.59':'ŷ','out',st>=4,26);
+  if(st>=5){T(634,150,'y = 1','sn');}
+}
+function cm(hl){
+  var c=[[240,90,'110',1],[380,90,'17',0],[240,170,'24',0],[380,170,'38',1]];
+  c.forEach(function(q){var f=hl?(q[3]?'f-out':'f-bad'):'f-bias',s=hl?(q[3]?'m3':'m4'):'ax';
+    E('rect',{x:q[0],y:q[1],width:130,height:70,rx:4,style:'fill:'+v(f)+';stroke:'+v(s)+';stroke-width:1.5'});T(q[0]+65,q[1]+35,q[2],'sn');});
+  T(305,64,'التوقع صفر');T(445,64,'التوقع واحد');
+  T(160,125,'الحقيقي صفر');T(160,205,'الحقيقي واحد');
+}
+var S_NN=[
+{d:function(){neuron({});},cap:'العصبون الواحد آلة صغيرة: تدخل عليها أرقام ويطلع منها رقم واحد.',math:[['المدخلات','x1 , x2 , x3'],['المخرج','h']],note:'الدوائر الزرقاء هي المدخلات، والدائرة الخضراء هي العصبون نفسه.'},
+{d:function(){neuron({w:true});},cap:'كل سهم عليه رقم اسمه الوزن.',math:[['الأوزان','θ1 , θ2 , θ3']],note:'الوزن يقول كم هذا المدخل مهم. وزن كبير يعني مدخل مهم، ووزن سالب يعني مدخل يعاكس النتيجة.'},
+{d:function(){neuron({w:true,b:true});},cap:'الدائرة الرمادية اسمها الانحياز، وقيمتها دايماً واحد.',math:[['الانحياز','x0 = 1'],['وزنه','θ0']],note:'فايدته أنه يعطي العصبون رقم ثابت يضيفه دايماً. هو نفس الثابت اللي كان في معادلة الخط.'},
+{d:function(){neuron({w:true,b:true,s:true});},cap:'العصبون يضرب كل مدخل في وزنه، ثم يجمع الكل.',math:[['المجموع','z = θ0 + θ1·x1 + θ2·x2 + θ3·x3'],['نفسه مختصر','z = θᵀx']],note:'الرمز المختصر مجرد طريقة أقصر لكتابة نفس الجمع، ما فيه شي جديد.'},
+{d:function(){sigmoid();},cap:'المجموع ممكن يطلع أي رقم، فنعصره بين صفر وواحد بدالة السيغمويد.',math:[['السيغمويد','g(z) = 1 ÷ (1 + e^−z)'],['مجموع موجب كبير','g ≈ 1'],['مجموع يساوي صفر','g = 0.5'],['مجموع سالب كبير','g ≈ 0']],note:'الناتج نقرأه كاحتمال. وهذا بالضبط الانحدار اللوجستي من المحاضرة الرابعة: هو عصبون واحد.'},
+{d:function(){net({lab:true});},cap:'الشبكة العصبية مجرد عصبونات مرصوصة في طبقات.',math:[['الطبقة الأولى','المدخلات'],['الطبقة الثانية','المخفية'],['الطبقة الثالثة','المخرج']],note:'سميناها مخفية لأن قيمها ما تظهر لا في البيانات ولا في الجواب. والدوائر الرمادية هي الانحياز لكل طبقة.'},
+{d:function(){net({node:1});},cap:'الرمز a هو ناتج العصبون، ويسمونه التفعيل.',math:[['الشكل العام','a_i^(j)'],['العصبون المحدد','a₁⁽²⁾']],note:'الرقم اللي فوق بين قوسين هو رقم الطبقة، والرقم اللي تحت هو ترتيب العصبون فيها. فهذا العصبون الأول في الطبقة الثانية.'},
+{d:function(){net({l1:true});},cap:'كل الأسهم بين طبقتين نجمعها في جدول واحد اسمه ثيتا.',math:[['أسهم الطبقة الأولى للثانية','Θ⁽¹⁾'],['أسهم الطبقة الثانية للثالثة','Θ⁽²⁾'],['سهم واحد منها','Θ₂₁⁽¹⁾']],note:'في السهم الواحد: الرقم الأول هو العصبون اللي يدخل عليه السهم، والثاني هو المدخل اللي طلع منه. الأول إلى، والثاني من.'},
+{d:function(){net({l1:true});},cap:'كم حجم الجدول؟ عدّ الأسهم وبس.',math:[['القاعدة','s(j+1) × ( s(j) + 1 )'],['الجدول الأول','2 × (3 + 1) = 2 × 4'],['الجدول الثاني','1 × (2 + 1) = 1 × 3']],note:'الصفوف بعدد عصبونات الطبقة الجاية. الأعمدة بعدد عصبونات الطبقة الحالية زائد واحد للانحياز. عدّ الأسهم البرتقالية تلقاها ثمانية.'},
+{d:function(){net({into:1});},cap:'الانتشار الأمامي: نحسب من اليسار لليمين، عصبون ورا عصبون.',math:[['المخفي الأول','a₁ = g(Θ₁₀·x0 + Θ₁₁·x1 + Θ₁₂·x2 + Θ₁₃·x3)'],['المخفي الثاني','a₂ = g(Θ₂₀·x0 + Θ₂₁·x1 + Θ₂₂·x2 + Θ₂₃·x3)'],['المخرج','h = g(Θ₁₀·a0 + Θ₁₁·a1 + Θ₁₂·a2)']],note:'شكلها يخوّف، بس هي نفس الوصفة ثلاث مرات: اضرب، اجمع، سيغمويد. والمخرج يأخذ نواتج الطبقة المخفية بدل المدخلات.'},
+{d:function(){net({into:3});},cap:'نفس الكلام مكتوب باختصار: طبقة كاملة في سطر.',math:[['مجموع الطبقة الثانية','z⁽²⁾ = Θ⁽¹⁾ x'],['ناتج الطبقة الثانية','a⁽²⁾ = g( z⁽²⁾ )'],['مجموع الطبقة الثالثة','z⁽³⁾ = Θ⁽²⁾ a⁽²⁾'],['الناتج النهائي','h = g( z⁽³⁾ )']],note:'الرمز z هو المجموع قبل السيغمويد، والرمز a هو الناتج بعد السيغمويد.'},
+{d:function(){net({lab:true});},cap:'نوصف شكل الشبكة بأرقام.',math:[['عدد الطبقات','L = 3'],['عصبونات كل طبقة','s = [3, 2, 1]']],note:'ما نعدّ الانحياز. الرقم الأول دايماً بعدد الخصائص، والأخير بعدد الفئات.'},
+{d:function(){multi({lab:true});},cap:'لو عندنا أربع فئات، نحط أربعة عصبونات مخرج، واحد لكل فئة.',math:[['مشاة','[1, 0, 0, 0]'],['سيارة','[0, 1, 0, 0]'],['دراجة','[0, 0, 1, 0]'],['شاحنة','[0, 0, 0, 1]']],note:'العصبون اللي يطلع أعلى رقم هو الجواب، وهنا هو السيارة. تصنيف ثنائي يعني مخرج واحد، وعدة فئات يعني مخرج لكل فئة.'},
+{d:function(){multi({mn:true});},cap:'مثال الأرقام المكتوبة باليد.',math:[['حجم الصورة','20 × 20 = 400'],['المدخلات','x1 ... x400'],['المخارج','K = 10']],note:'نفرد الصورة في صف طويل من أربعمية بكسل، وكل بكسل مدخل. والمخارج عشرة، واحد لكل رقم من صفر إلى تسعة.'},
+{d:function(){ex(0);},cap:'المثال المحلول: مدخلين، عصبونين مخفيين، ومخرج واحد.',math:[['المدخلات','x1 = 0.5 , x2 = 1.0'],['الجواب الصحيح','y = 1']],note:'الأرقام على الأسهم هي الأوزان، والرقم جنب كل عصبون هو انحيازه. كلها معطاة في السؤال، وشغلك تحسب فقط.'},
+{d:function(){ex(1);},cap:'نبدأ بالعصبون المخفي الأول: اضرب ثم اجمع.',math:[['المدخل الأول في وزنه','0.5 × 0.4 = 0.2'],['المدخل الثاني في وزنه','1.0 × 0.6 = 0.6'],['نجمع مع الانحياز','0.2 + 0.6 + 0.1 = 0.9']],note:'خذ فقط الأسهم البرتقالية الداخلة على هذا العصبون وتجاهل الباقي.'},
+{d:function(){ex(2);},cap:'ندخل المجموع في السيغمويد.',math:[['التعويض','1 ÷ (1 + e^−0.9)'],['الناتج','0.7109']],note:'بالآلة: اكتب المجموع بالسالب، اضغط زر الأُس، زد واحد، ثم اقلب الناتج. وصار عندنا قيمة العصبون الأول.'},
+{d:function(){ex(3);},cap:'العصبون المخفي الثاني بنفس الطريقة.',math:[['المدخل الأول في وزنه','0.5 × −0.2 = −0.1'],['المدخل الثاني في وزنه','1.0 × 0.8 = 0.8'],['نجمع مع الانحياز','−0.1 + 0.8 − 0.1 = 0.6'],['السيغمويد','σ(0.6) = 0.6457']],note:'انتبه للإشارات السالبة، أغلب الأخطاء في الاختبار منها.'},
+{d:function(){ex(4);},cap:'عصبون المخرج: مدخلاته هي نواتج العصبونين المخفيين.',math:[['الأول في وزنه','0.7109 × 0.7 = 0.4976'],['الثاني في وزنه','0.6457 × −0.5 = −0.3229'],['نجمع مع الانحياز','0.4976 − 0.3229 + 0.2 = 0.3747'],['السيغمويد','σ(0.3747) = 0.5926']],note:'الشبكة تقول إن الاحتمال تسعة وخمسين بالمية تقريباً.'},
+{d:function(){ex(5);},cap:'كم الشبكة غلطانة؟ الجواب الصحيح واحد، وهي قالت أقل.',math:[['المعادلة الكاملة','L = −[ y·ln(ŷ) + (1−y)·ln(1−ŷ) ]'],['لما الجواب واحد','L = −ln(ŷ)'],['نعوّض','−ln(0.5926) = 0.5233']],note:'لما الجواب واحد يختفي النصف الثاني لأنه ينضرب في صفر. ولو كان الجواب صفر يختفي النصف الأول. وكل ما ابتعد التوقع عن الصح كبر الخطأ.'},
+{d:function(){cm(false);},cap:'مصفوفة الالتباس: جدول يقارن الجواب الحقيقي بتوقع النموذج.',math:[['الصفوف','الجواب الحقيقي'],['الأعمدة','توقع النموذج']],note:'كل خانة فيها عدد الحالات. مثلاً الخانة فوق يمين: حالات حقيقتها صفر والنموذج قال واحد.'},
+{d:function(){cm(true);},cap:'القطر الأخضر صح، والأحمر غلط.',math:[['التوقعات الصحيحة','110 + 38 = 148'],['التوقعات الخاطئة','17 + 24 = 41'],['كل الحالات','148 + 41 = 189'],['نسبة الصح','148 ÷ 189 = 0.78']],note:'ولو عندنا عدة فئات يكبر الجدول ويصير بعدد الفئات في الطول والعرض، والقطر يبقى هو الصح دايماً.'}
+];
+
+/* ---------- k-means ---------- */
+var KC=['ax','m2','m1','m3'],P=[[1,1],[2,2],[1,3],[6,5],[7,4],[7,6]];
+function kx(x){return 80+x*65;}function ky(y){return 275-y*37;}
+function kaxes(){L(kx(0),ky(0),kx(8.3),ky(0),'ax');L(kx(0),ky(0),kx(0),ky(7),'ax');for(var a=1;a<=8;a++){T(kx(a),ky(0)+15,String(a));}for(var b=1;b<=6;b++){T(kx(0)-15,ky(b),String(b));}}
+function dot(p,k){E('circle',{cx:kx(p[0]),cy:ky(p[1]),r:7,style:'fill:'+v(KC[k])});}
+function X(p,k,faint,label){var x=kx(p[0]),y=ky(p[1]);
+  [L(x-10,y-10,x+10,y+10,KC[k],4.5),L(x-10,y+10,x+10,y-10,KC[k],4.5)].forEach(function(l){if(faint){l.setAttribute('opacity','0.3');}});
+  if(label){T(x+26,y-17,label,'sn');}}
+function link(a,b,k){L(kx(a[0]),ky(a[1]),kx(b[0]),ky(b[1]),KC[k],1.5,'5 4');}
+function km(o){
+  kaxes();
+  if(o.one!==undefined&&o.c){link(P[o.one],o.c[0],1);link(P[o.one],o.c[1],2);}
+  if(o.all&&o.c){P.forEach(function(p,n){link(p,o.c[o.asg[n]-1],o.asg[n]);});}
+  if(o.old){X(o.old[0],1,true);X(o.old[1],2,true);}
+  P.forEach(function(p,n){dot(p,o.asg?o.asg[n]:0);});
+  if(o.c){X(o.c[0],1,false,'μ1');X(o.c[1],2,false,'μ2');}
+}
+function local(fixed){
+  kaxes();
+  var B=[[[1,5],[1,6],[3,5],[3,6]],[[4,1],[5,1],[4,2],[5,2]],[[6.5,3],[7.5,3],[6.5,4],[7.5,4]]];
+  if(fixed){B.forEach(function(b,k){b.forEach(function(p){dot(p,k+1);});});X([2,5.5],1);X([4.5,1.5],2);X([7,3.5],3);}
+  else{[[1,5],[1,6]].forEach(function(p){dot(p,1);});[[3,5],[3,6]].forEach(function(p){dot(p,2);});B[1].concat(B[2]).forEach(function(p){dot(p,3);});X([1,5.5],1);X([3,5.5],2);X([5.75,2.5],3);}
+}
+function elbow(){
+  var D=[780,300,120,95,80,68,58,50,44,40];
+  function ex2(k){return 90+(k-1)*55;}function ey(j){return 258-j*0.29;}
+  L(70,258,610,258,'ax');L(70,258,70,18,'ax');
+  E('polyline',{points:D.map(function(j,n){return ex2(n+1)+','+ey(j).toFixed(1);}).join(' '),style:'fill:none;stroke:'+v('m1')+';stroke-width:3;stroke-linejoin:round'});
+  D.forEach(function(j,n){E('circle',{cx:ex2(n+1),cy:ey(j),r:5,style:'fill:'+v('m1')});T(ex2(n+1),273,String(n+1));});
+  E('circle',{cx:ex2(3),cy:ey(120),r:13,style:'fill:none;stroke:'+v('m2')+';stroke-width:2.5'});
+  T(ex2(3)+46,ey(120)-22,'الكوع','sn');
+  T(44,ey(780),'780');T(44,ey(300),'300');T(44,ey(120),'120');
+  T(340,288,'عدد المجموعات');
+}
+function dist(){
+  kaxes();
+  L(kx(1),ky(1),kx(5),ky(1),'m2',3.5);L(kx(5),ky(1),kx(5),ky(4),'m2',3.5);L(kx(1),ky(1),kx(5),ky(4),'m1',3.5);
+  dot([1,1],0);dot([5,4],0);
+  T(kx(3),ky(1)-15,'4','sn');T(kx(5)+17,ky(2.5),'3','sn');T(kx(2.75),ky(2.95),'5','sn');
+}
+function outlier(){
+  kaxes();
+  [[1,2],[2,2],[1,3],[2,3]].forEach(function(p){dot(p,2);});dot([7,2.5],1);
+  X([1.5,2.5],2,true);X([2.6,2.5],2,false,'μ');
+  T(kx(7),ky(2.5)-23,'شاذة','sn');
+}
+var c0=[[1,1],[2,2]],c1=[[1,1],[4.6,4]],c2=[[1.33,2],[6.67,5]],a1=[1,2,2,2,2,2],a2=[1,1,1,2,2,2];
+var S_KM=[
+{d:function(){km({});},cap:'عندنا نقاط بدون أي جواب أو تصنيف، ونبي الخوارزمية تقسمها مجموعات لحالها.',math:[['بيانات التعلم الموجّه','(x , y)'],['بيانات التعلم غير الموجّه','x']],note:'بعينك تشوف مجموعتين: وحدة تحت يمين المحور ووحدة فوق بعيد. نبي الخوارزمية توصل لنفس النتيجة بدون ما أحد يعلّمها.'},
+{d:function(){km({});},cap:'أول شي نقرر كم مجموعة نبي.',math:[['عدد المجموعات','K = 2'],['عدد النقاط','m = 6'],['الشرط','K < m']],note:'لازم المجموعات تكون أقل من النقاط، وإلا ما له معنى.'},
+{d:function(){km({c:c0});},cap:'نختار نقطتين عشوائياً من البيانات ونسميهم مراكز.',math:[['المركز الأول','μ1 = (1 , 1)'],['المركز الثاني','μ2 = (2 , 2)']],note:'علامة الإكس هي المركز. الاختيار هنا سيئ عمداً، لأن المركزين جنب بعض، عشان تشوف الخوارزمية تصلّح نفسها.'},
+{d:function(){km({c:c0,one:2});},cap:'خطوة التوزيع: كل نقطة تروح لأقرب مركز. خذ النقطة الموصولة بالخطين مثلاً.',math:[['إحداثيات النقطة','(1 , 3)'],['بُعدها عن الأول','√( (1−1)² + (3−1)² ) = 2'],['بُعدها عن الثاني','√( (1−2)² + (3−2)² ) = 1.41'],['الأقرب لها','المركز الثاني']],note:'المسافة هنا: فرق السينات تربيع، زائد فرق الصادات تربيع، ثم الجذر.'},
+{d:function(){km({c:c0,asg:a1});},cap:'نسوي نفس الشي لكل النقاط، ونلوّن كل نقطة بلون مركزها.',math:[['المجموعة الأولى','(1,1)'],['المجموعة الثانية','(2,2) (1,3) (6,5) (7,4) (7,6)']],note:'التوزيع غلط وواضح، وهذا عادي في البداية. والرمز c في الملخص هو رقم المركز اللي راحت له النقطة.'},
+{d:function(){km({c:c1,old:c0,asg:a1});},cap:'خطوة التحريك: كل مركز ينتقل لمتوسط نقاطه.',math:[['متوسط السينات','(2+1+6+7+7) ÷ 5 = 4.6'],['متوسط الصادات','(2+3+5+4+6) ÷ 5 = 4'],['المركز الثاني الجديد','μ2 = (4.6 , 4)'],['المركز الأول','μ1 = (1 , 1)']],note:'المتوسط يعني اجمع واقسم على العدد، مرة للسينات ومرة للصادات. الأول ما تحرك لأن عنده نقطة وحدة.'},
+{d:function(){km({c:c1,asg:a2});},cap:'نعيد التوزيع بالمراكز الجديدة. خذ النقطة الثانية من تحت.',math:[['إحداثيات النقطة','(2 , 2)'],['بُعدها عن الأول','1.41'],['بُعدها عن الثاني','3.28'],['النتيجة','تنتقل للمجموعة الأولى']],note:'ونفس الشي يصير للنقطة اللي فوقها. نقطتين غيّروا لونهم.'},
+{d:function(){km({c:c2,old:c1,asg:a2});},cap:'نحرّك المراكز مرة ثانية لمتوسط نقاطها الجديدة.',math:[['حساب الأول','(1+2+1) ÷ 3 , (1+2+3) ÷ 3'],['المركز الأول','μ1 = (1.33 , 2)'],['حساب الثاني','(6+7+7) ÷ 3 , (5+4+6) ÷ 3'],['المركز الثاني','μ2 = (6.67 , 5)']],note:'كل مركز الحين جالس في نص مجموعته.'},
+{d:function(){km({c:c2,asg:a2});},cap:'نعيد التوزيع: ولا نقطة غيّرت مجموعتها. نوقف.',math:[['عدد النقاط اللي تغيرت','0']],note:'القاعدة كلها: وزّع ثم حرّك، وكرر لين ما يتغير شي.'},
+{d:function(){km({c:c2,asg:a2,all:true});},cap:'دالة التكلفة: متوسط مربعات بُعد كل نقطة عن مركزها.',math:[['المعادلة','J = (1/m) · Σ ‖x − μ‖²'],['مجموع مربعات الخطوط','5.33'],['نقسم على عدد النقاط','5.33 ÷ 6 = 0.89']],note:'الخطين العموديين حول الطرح معناهم المسافة. يعني ربّع أطوال الخطوط المنقطة، اجمعها، واقسم على عددها. قبل دورة وحدة كانت التكلفة سبعة تقريباً، والحين أقل من واحد.'},
+{d:function(){local(false);},cap:'المشكلة: بداية عشوائية سيئة ممكن تعلّق الخوارزمية في حل غلط.',math:[['اسم المشكلة','local optimum'],['صعوبة إيجاد الحل الأمثل','NP-Hard']],note:'هنا مركزين تقاسموا مجموعة وحدة فوق، ومركز واحد أخذ مجموعتين تحت. الخوارزمية وقفت لأن ما فيه شي يتغير، بس الحل مو الأفضل.'},
+{d:function(){local(true);},cap:'الحل: نشغّلها مرات كثيرة ببدايات مختلفة، ونأخذ أقل تكلفة.',math:[['التشغيل الأول','J = 23.3'],['التشغيل الثاني','J = 63'],['التشغيل الثالث','J = 10']],note:'الثالث هو الفايز لأن تكلفته الأقل. وفي الملخص يكررون التشغيل مية مرة.'},
+{d:function(){elbow();},cap:'كم مجموعة نختار؟ نستخدم طريقة الكوع.',math:[['التكلفة عند مجموعتين','J = 300'],['التكلفة عند ثلاث','J = 120'],['التكلفة عند أربع','J = 95']],note:'التكلفة تنزل بقوة ثم فجأة تهدأ. نقطة الانحناء هي الكوع، وهنا عند ثلاثة. بعدها زيادة المجموعات ما تفيد كثير. وأحياناً المسألة نفسها تحدد العدد، مثل مقاسات التيشيرت: ثلاثة أو خمسة.'},
+{d:function(){dist();},cap:'طرق قياس المسافة بين نقطتين.',math:[['الإقليدية: الخط الأزرق','√( 4² + 3² ) = 5'],['مانهاتن: الخط البرتقالي','|4| + |3| = 7']],note:'الإقليدية هي خط الطير المستقيم. ومانهاتن كأنك تمشي في شوارع مربعة: أفقي ثم عمودي.'},
+{d:function(){dist();},cap:'مينكوفسكي هي المعادلة الأم، والاثنتين حالات خاصة منها.',math:[['المعادلة العامة','( Σ |x − y|^q )^(1/q)'],['لما الأُس يساوي واحد','مانهاتن'],['لما الأُس يساوي اثنين','الإقليدية']],note:'يعني لو حفظت مينكوفسكي، تطلّع الاثنتين منها بتغيير رقم واحد.'},
+{d:function(){outlier();},cap:'عيب مهم: نقطة شاذة وحدة تسحب المركز بعيد عن مجموعته.',math:[['المتوسط بدون الشاذة','(1+2+1+2) ÷ 4 = 1.5'],['المتوسط مع الشاذة','(1+2+1+2+7) ÷ 5 = 2.6']],note:'الإكس الباهت هو المكان الصح، والواضح هو المكان بعد السحب. والعيبين الباقيين: لازم تحدد عدد المجموعات مسبقاً، وما تشتغل إلا مع بيانات لها متوسط.'}
+];
+
+/* ---------- logistic regression ---------- */
+function lrDot(x,y,c,r){E('circle',{cx:x,cy:y,r:r||7,style:'fill:'+v(c)});}
+function lrTwo(){
+  L(50,250,320,250,'ax');L(50,250,50,40,'ax');
+  L(60,235,310,70,'m1',3);
+  [[80,205],[120,195],[160,160],[205,150],[250,110],[290,95]].forEach(function(p){lrDot(p[0],p[1],'m3',6);});
+  T(185,22,'الانحدار: يطلّع رقم','sn');
+  L(380,250,650,250,'ax');L(380,250,380,40,'ax');
+  T(364,80,'1');T(364,230,'0');
+  [400,430,460,490].forEach(function(x){lrDot(x,230,'m1',6);});
+  [530,560,590,620].forEach(function(x){lrDot(x,80,'m2',6);});
+  T(515,22,'التصنيف: يطلّع فئة','sn');
+}
+function lrTumor(){
+  L(70,250,620,250,'ax');L(70,250,70,30,'ax');
+  T(52,70,'1');T(52,230,'0');
+  [130,190,240,290,330].forEach(function(x){lrDot(x,230,'m1');});
+  [380,430,480,530,580].forEach(function(x){lrDot(x,70,'m2');});
+  T(220,70,'خبيث: الفئة الموجبة','sn');T(490,230,'حميد: الفئة السالبة','sn');
+  T(345,275,'حجم الورم');
+}
+function lrFlow(act,vals){
+  var B=[['المدخلات','x'],['المجموع','z = w·x + b'],['السيغمويد','σ(z)'],['القرار','ŷ']];
+  B.forEach(function(b,k){
+    var x=15+k*170,on=act===k;
+    E('rect',{x:x,y:95,width:140,height:80,rx:6,style:'fill:'+v(on?'f-out':'f-bias')+';stroke:'+v(on?'m3':'ax')+';stroke-width:'+(on?3:1.5)});
+    T(x+70,118,b[0],'sn');T(x+70,150,b[1]);
+    if(k<3){A([x+140,135],[x+170,135],false,0,0);}
+    if(vals){T(x+70,205,vals[k],'sn');}
+  });
+}
+function lrSig(o){
+  function sx(z){return 100+(z+6)*40;}function sy(u){return 250-u*200;}
+  if(o.zone){
+    E('rect',{x:340,y:30,width:240,height:220,opacity:0.55,style:'fill:'+v('f-out')});
+    E('rect',{x:100,y:30,width:240,height:220,opacity:0.55,style:'fill:'+v('f-bad')});
+    T(470,215,'نقول الفئة واحد','sn');T(210,80,'نقول الفئة صفر','sn');
+  }
+  L(100,250,580,250,'ax');L(340,260,340,30,'ax');
+  L(100,50,580,50,'ax',1,'4 4');L(100,150,580,150,'ax',1.5,'4 4');
+  var pts=[];for(var z=-6;z<=6.01;z+=0.25){pts.push(sx(z).toFixed(1)+','+sy(1/(1+Math.exp(-z))).toFixed(1));}
+  E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v('m1')+';stroke-width:3.5;stroke-linecap:round'});
+  (o.pts||[]).forEach(function(q){var u=1/(1+Math.exp(-q[0]));lrDot(sx(q[0]),sy(u),'m2',6);T(sx(q[0])+q[2],sy(u)+q[3],q[1],'sn');});
+  T(80,50,'1');T(74,150,'0.5');T(80,250,'0');
+  T(100,272,'−6');T(340,276,'0');T(580,272,'6');T(612,250,'z');
+}
+function lrBound(hl){
+  function bx(x){return 70+x*42;}function by(y){return 275-y*20;}
+  E('polygon',{points:[bx(0),by(12),bx(0),by(12.5),bx(12.5),by(12.5),bx(12.5),by(0),bx(12),by(0)].join(' '),opacity:0.55,style:'fill:'+v('f-out')});
+  L(bx(0),by(0),bx(12.5),by(0),'ax');L(bx(0),by(0),bx(0),by(12.5),'ax');
+  [3,6,9,12].forEach(function(n){T(bx(n),by(0)+15,String(n));T(bx(0)-16,by(n),String(n));});
+  L(bx(0),by(12),bx(12),by(0),'ink',3);
+  [[8,6],[9,5],[7,7],[10,4],[6,8]].forEach(function(p){lrDot(bx(p[0]),by(p[1]),'m3');});
+  [[2,3],[3,2],[5,4],[4,5],[1,1]].forEach(function(p){lrDot(bx(p[0]),by(p[1]),'m1');});
+  T(bx(10),by(10.5),'الفئة واحد','sn');T(bx(2.2),by(8.2),'الفئة صفر','sn');
+  T(bx(8.3),by(1.8),'x1 + x2 = 12','sn');
+  if(hl){
+    [[8,6],[5,4]].forEach(function(p){E('circle',{cx:bx(p[0]),cy:by(p[1]),r:12,style:'fill:none;stroke:'+v('m2')+';stroke-width:2.5'});});
+    T(bx(8)+46,by(6)-14,'(8 , 6)','sn');T(bx(5),by(4)+24,'(5 , 4)','sn');
+  }
+}
+function lrHours(tbl){
+  function hx(h){return 90+h*72;}function hy(p){return 250-p*200;}function sg(z){return 1/(1+Math.exp(-z));}
+  L(hx(0),250,hx(7),250,'ax');L(hx(0),250,hx(0),40,'ax');
+  L(hx(0),150,hx(7),150,'ax',1,'4 4');
+  for(var a=1;a<=7;a++){T(hx(a),267,String(a));}
+  T(70,50,'1');T(64,150,'0.5');T(70,250,'0');
+  T(340,290,'ساعات المذاكرة');
+  var pts=[];for(var h=0;h<=7.01;h+=0.2){pts.push(hx(h).toFixed(1)+','+hy(sg(1.2*h-4)).toFixed(1));}
+  E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v('m1')+';stroke-width:3.5;stroke-linecap:round'});
+  L(hx(3.33),250,hx(3.33),45,'m2',2.5,'6 5');
+  T(hx(3.33),28,'الحد عند 3.33','sn');
+  T(hx(1.5),95,'راسب','sn');T(hx(5.8),205,'ناجح','sn');
+  if(tbl){[[1,'0.06',0,-18],[2,'0.17',0,-18],[4,'0.69',-28,-12],[5,'0.88',-28,-12]].forEach(function(q){var p=sg(1.2*q[0]-4);lrDot(hx(q[0]),hy(p),q[0]<3.33?'m4':'m3');T(hx(q[0])+q[2],hy(p)+q[3],q[1],'sn');});}
+}
+function lrCurve(curve){
+  var cx=340,cy=150;
+  for(var k=0;k<10;k++){
+    var an=k*Math.PI/5,ri=25+(k%3)*14,ro=95+(k%3)*12;
+    lrDot(cx+Math.cos(an)*ri,cy+Math.sin(an)*ri,'m1');
+    lrDot(cx+Math.cos(an+0.3)*ro*1.5,cy+Math.sin(an+0.3)*ro,'m2');
+  }
+  if(curve){E('ellipse',{cx:cx,cy:cy,rx:110,ry:72,style:'fill:none;stroke:'+v('m3')+';stroke-width:3.5'});}
+  else{L(150,280,530,20,'m4',3.5);}
+}
+function lrPanel(x0,fn,title,marks){
+  function px(u){return x0+u*250;}function py(l){return 250-l*36;}
+  L(x0,250,x0+250,250,'ax');L(x0,250,x0,30,'ax');
+  T(x0,268,'0');T(x0+125,268,'0.5');T(x0+250,268,'1');
+  T(x0-16,py(2),'2');T(x0-16,py(4),'4');
+  T(x0+125,16,title,'sn');
+  var pts=[];for(var u=0.01;u<=0.991;u+=0.01){pts.push(px(u).toFixed(1)+','+py(fn(u)).toFixed(1));}
+  E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v('m1')+';stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round'});
+  (marks||[]).forEach(function(q){var l=fn(q[0]);lrDot(px(q[0]),py(l),'m2',6);T(px(q[0])+q[2],py(l)+q[3],q[1],'sn');});
+}
+function lrLoss(marks){
+  lrPanel(60,function(u){return -Math.log(u);},'الجواب واحد',marks);
+  lrPanel(385,function(u){return -Math.log(1-u);},'الجواب صفر');
+  T(340,286,'الاحتمال اللي قاله النموذج');
+}
+function lrBars(vals,labs,tops,max,hl){
+  L(120,245,560,245,'ax');
+  vals.forEach(function(u,k){
+    var cx=340+(k-(vals.length-1)/2)*150,h=u/max*190;
+    E('rect',{x:cx-40,y:245-h,width:80,height:h,rx:3,style:'fill:'+v(hl===k?'m3':'m1')});
+    T(cx,245-h-14,tops[k],'sn');T(cx,266,labs[k]);
+  });
+}
+function lrBowl(n){
+  function wx(x){return 70+x*140;}function wy(c){return 260-c*46;}
+  L(50,260,630,260,'ax');L(50,260,50,20,'ax');
+  var pts=[];for(var x=0;x<=3.81;x+=0.1){pts.push(wx(x).toFixed(1)+','+wy((x-2)*(x-2)*1.2+0.2).toFixed(1));}
+  E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v('m1')+';stroke-width:3.5;stroke-linecap:round'});
+  var W=[[0.3,3.7],[0.9,1.6],[1.4,0.6],[1.75,0.27]];
+  W.forEach(function(p,k){
+    if(k<=n){lrDot(wx(p[0]),wy(p[1]),'m2',6);T(wx(p[0])+16,wy(p[1])-16,String(k+1),'sn');}
+    if(k<n){A([wx(p[0]),wy(p[1])],[wx(W[k+1][0]),wy(W[k+1][1])],true,8,8);}
+  });
+  T(350,278,'أقل تكلفة','sn');T(600,278,'الوزن');T(150,30,'التكلفة');
+}
+function lrGrad(lb,hl,out){
+  var a=[110,90],b=[110,210],c=[400,150];
+  A(a,c,hl,R,36);A(b,c,hl,R,36);A(c,[560,150],false,36,0);
+  N(a[0],a[1],'3','inp');N(b[0],b[1],'2','inp');N(c[0],c[1],lb[3],'out',hl,36);
+  T(62,90,'x1');T(62,210,'x2');
+  T(255,100,lb[0],'sn');T(255,202,lb[1],'sn');T(400,208,lb[2],'sn');
+  T(610,135,out,'sn');T(610,165,'y = 1','sn');
+}
+function lrBatch(w,b,err,lab){
+  function px(x){return 120+x*200;}function py(u){return 250-u*200;}function sg(z){return 1/(1+Math.exp(-z));}
+  L(70,250,640,250,'ax');L(70,250,70,30,'ax');L(70,150,640,150,'ax',1,'4 4');
+  T(52,50,'1');T(46,150,'0.5');T(52,250,'0');
+  [0,1,2].forEach(function(x){T(px(x),268,String(x));});T(655,250,'x');
+  var pts=[];for(var x=-0.25;x<=2.56;x+=0.05){pts.push(px(x).toFixed(1)+','+py(sg(w*x+b)).toFixed(1));}
+  E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v('m1')+';stroke-width:3.5;stroke-linecap:round'});
+  var Y=[0,0,1],E2=['0.5','0.5','−0.5'];
+  Y.forEach(function(y,k){
+    var p=sg(w*k+b);
+    if(err){L(px(k),py(p),px(k),py(y),'m4',2,'5 4');T(px(k)+32,(py(p)+py(y))/2,E2[k],'sn');}
+    lrDot(px(k),py(y),'m3',8);lrDot(px(k),py(p),'m1',6);
+    if(lab){T(px(k)-2,py(p)-18,lab[k],'sn');}
+  });
+}
+function lrOvr(act){
+  var C=[[170,75,'سليم','m1'],[510,80,'زكام','m2'],[340,225,'إنفلونزا','m3']];
+  var O=[[-22,-16],[8,-22],[24,4],[-8,10],[-30,16],[18,24],[-2,-4]];
+  C.forEach(function(c,k){
+    var col=act===null||act===k?c[3]:'ax';
+    O.forEach(function(p){lrDot(c[0]+p[0],c[1]+p[1],col,6);});
+    T(c[0],k===2?280:24,c[2],'sn');
+  });
+  if(act===0){L(330,20,90,190,'ink',3);}
+  if(act===1){L(350,20,590,190,'ink',3);}
+  if(act===2){L(120,165,560,165,'ink',3);}
+}
+function lrMnist(){
+  var R4=['0010100','0010100','0100100','0111110','0000100','0000100','0000100'];
+  R4.forEach(function(r,y){r.split('').forEach(function(c,x){E('rect',{x:50+x*20,y:80+y*20,width:19,height:19,style:'fill:'+v(c==='1'?'ink':'f-bias')});});});
+  T(120,238,'28 × 28','sn');
+  A([200,150],[285,150],false,0,0);
+  for(var d=0;d<10;d++){A([330,150],[560,20+d*29],d===4,40,12);}
+  N(330,150,'785','inp',false,40);
+  T(330,208,'784 + 1','sn');
+  for(var e=0;e<10;e++){N(560,20+e*29,String(e),'out',e===4,12);}
+  T(615,136,'0.72','sn');
+}
+function lrTable(){
+  var H=['الجانب','التصنيف الثنائي','تعدد الفئات'],X0=[570,370,150];
+  var Rw=[['عدد الفئات','2','K'],['عصبونات المخرج','1','K'],['الدالة','Sigmoid','Softmax'],['الخسارة','Binary cross-entropy','Categorical cross-entropy'],['قاعدة التوقع','0.5','argmax'],['شكل الجواب','0 / 1','one-hot']];
+  H.forEach(function(h,k){T(X0[k],24,h,'sn');});
+  L(30,44,650,44,'ax',1.5);
+  Rw.forEach(function(r,i){var y=66+i*39;r.forEach(function(c,k){T(X0[k],y,c,k===0?'st':'sn');});if(i<5){L(30,y+19,650,y+19,'line');}});
+}
+var S_LR=[
+{d:lrTwo,cap:'الانحدار يتوقع رقم، والتصنيف يتوقع فئة.',math:[['مثال انحدار','سعر بيت'],['مثال تصنيف','إيميل مزعج أو لا']],note:'انتبه للفخ في الاسم: الانحدار اللوجستي يستخدم للتصنيف، مو للانحدار. هذي جملة يحبها الاختبار.'},
+{d:lrTumor,cap:'في التصنيف الثنائي الجواب واحد من اثنين: صفر أو واحد.',math:[['الجواب','y ∈ {0 , 1}'],['الفئة الموجبة','y = 1'],['الفئة السالبة','y = 0']],note:'كلمة موجبة ما تعني شي حلو. هي بس الفئة اللي ندور عليها، وهنا الورم الخبيث.'},
+{d:function(){lrFlow(null,['(8 , 6)','−12+8+6 = 2','0.881','الفئة 1']);},cap:'هذي الآلة كاملة: أربع محطات من اليسار لليمين.',math:[],note:'الأرقام تحت الصناديق مثال من المحاضرة. لو فهمت هالرسمة فهمت نص المحاضرة، والبقية تفصيل لكل صندوق.'},
+{d:function(){lrFlow(1);},cap:'المحطة الأولى: اضرب كل مدخل في وزنه، واجمع معهم الانحياز.',math:[['المجموع','z = w1·x1 + w2·x2 + ... + b'],['بالاختصار','z = w·x + b'],['بكتابة المحاضرة','z = θᵀx']],note:'الملخص يكتبها بالرموز w و b، والمحاضرة تكتبها بالرمز θ. نفس الشي بالضبط: b هي θ0، و w هي باقي الثيتات. والمجموع z ممكن يطلع أي رقم، سالب أو موجب.'},
+{d:function(){lrSig({pts:[[0,'(0 , 0.5)',44,16]]});},cap:'المحطة الثانية: السيغمويد تعصر أي رقم بين صفر وواحد.',math:[['المعادلة','σ(z) = 1 ÷ (1 + e^−z)'],['لما z كبير موجب','σ ≈ 1'],['لما z يساوي صفر','σ = 0.5'],['لما z كبير سالب','σ ≈ 0']],note:'عشان كذا نقرأ الناتج كاحتمال. والمنحنى شكله حرف S، وهو نفس رسمة الملف.'},
+{d:function(){lrSig({pts:[[2.5,'0.924',-34,8]]});},cap:'نحسبها باليد: لو z يساوي 2.5.',math:[['الخطوة الأولى','e^−2.5 = 0.0821'],['الخطوة الثانية','1 + 0.0821 = 1.0821'],['الخطوة الثالثة','1 ÷ 1.0821 = 0.924']],note:'يعني الاحتمال اثنين وتسعين بالمية تقريباً. بالآلة: اكتب سالب المجموع، زر الأُس، زد واحد، ثم اقلب الناتج.'},
+{d:function(){lrSig({pts:[[-2,'0.119',-10,-20],[0,'0.5',24,18],[2,'0.881',-34,8],[3,'0.953',10,22]]});},cap:'أمثلة ثانية من الملخص، شف مواقعها على المنحنى.',math:[['σ(−2)','1 ÷ (1 + 7.389) = 0.119'],['σ(0)','1 ÷ (1 + 1) = 0.5'],['σ(2)','1 ÷ (1 + 0.135) = 0.881'],['σ(3)','1 ÷ (1 + 0.0498) = 0.953']],note:'لاحظ: z الموجب دايماً يعطي فوق النصف، والسالب دايماً تحت النصف.'},
+{d:function(){lrSig({pts:[[2,'0.881',-34,8]]});},cap:'ناتج السيغمويد هو احتمال الفئة واحد، والباقي للفئة صفر.',math:[['احتمال الفئة واحد','P(y=1|x) = σ(z)'],['احتمال الفئة صفر','P(y=0|x) = 1 − σ(z)'],['مثال عند z = 2','1 − 0.881 = 0.119']],note:'الاحتمالين مجموعهم واحد دايماً. الخط العمودي في الرمز يعني بشرط، يعني احتمال الفئة بمعلومية هالمدخلات.'},
+{d:function(){lrSig({zone:true,pts:[[0,'0.5',24,18]]});},cap:'المحطة الثالثة: القرار عند النصف.',math:[['الاحتمال نصف أو أكثر','ŷ = 1'],['الاحتمال أقل من نصف','ŷ = 0']],note:'النصف يصير بالضبط عند z يساوي صفر. فبدل ما تحسب السيغمويد، يكفيك تشوف إشارة z: موجب يعني واحد، وسالب يعني صفر.'},
+{d:function(){lrBound(false);},cap:'حد القرار: الخط اللي عنده z يساوي صفر، ويفصل بين الفئتين.',math:[['المعادلة','θ0 + θ1·x1 + θ2·x2 = 0'],['الأوزان المعطاة','θ0 = −12 , θ1 = 1 , θ2 = 1'],['نعوّض','−12 + x1 + x2 = 0'],['النتيجة','x1 + x2 = 12']],note:'مع خاصيتين يطلع خط مستقيم، ومع خصائص أكثر يطلع سطح مستوي. هذا الخط مو من البيانات مباشرة، هو نتيجة الأوزان.'},
+{d:function(){lrBound(true);},cap:'نجرّب نقطتين: عوّض في z وشف الإشارة.',math:[['النقطة (8 , 6)','z = −12 + 8 + 6 = 2'],['احتمالها: الفئة واحد','σ(2) = 0.881'],['النقطة (5 , 4)','z = −12 + 5 + 4 = −3'],['احتمالها: الفئة صفر','σ(−3) = 0.047']],note:'شف الرسمة: الأولى فوق الخط والثانية تحته. وهذا النوع من الأسئلة سهل ومحتمل جداً.'},
+{d:function(){lrHours(false);},cap:'مثال المذاكرة: كم ساعة تحتاج عشان تنجح؟',math:[['النموذج','z = 1.2x − 4'],['حد القرار','1.2x − 4 = 0'],['النتيجة','x = 4 ÷ 1.2 = 3.33']],note:'مع خاصية وحدة حد القرار يصير نقطة بدل خط. فوقها ناجح وتحتها راسب.'},
+{d:function(){lrHours(true);},cap:'نعوّض لكل طالب بنفس الوصفة: z ثم السيغمويد ثم القرار.',math:[['ساعة وحدة: راسب','z = −2.8 , p = 0.06'],['ساعتين: راسب','z = −1.6 , p = 0.17'],['أربع ساعات: ناجح','z = 0.8 , p = 0.69'],['خمس ساعات: ناجح','z = 2.0 , p = 0.88']],note:'مثال الخمس ساعات: 1.2 ضرب 5 ناقص 4 يساوي 2، والسيغمويد عند 2 تساوي 0.88.'},
+{d:function(){lrCurve(false);},cap:'مشكلة: أحياناً الفئات متداخلة بشكل ما يفصلها خط مستقيم.',math:[['النموذج العادي','z = w1·x1 + w2·x2 + b'],['دقته في مثال المحاضرة','0.85']],note:'الرسمة توضيحية مني. الخط الأحمر مهما حركته، بيظل غلطان في نقاط كثيرة.'},
+{d:function(){lrCurve(true);},cap:'الحل: نضيف خصائص مربعة ومضروبة، فيصير الحد منحني.',math:[['النموذج الجديد','z = w1·x1 + w2·x2 + w3·x1² + w4·x1·x2 + w5·x2² + b'],['دقة الدرجة الثالثة','0.95'],['دقة الدرجة التاسعة','0.96'],['معادلة الدقة','الصح ÷ الكل']],note:'مهم: السيغمويد ما تغيّرت. الانحناء جاء من الخصائص الجديدة، مو من السيغمويد. والبيانات تتقسم ثمانين بالمية تدريب وعشرين بالمية اختبار.'},
+{d:function(){lrLoss();},cap:'المحطة الرابعة: كم النموذج غلطان؟ كل حالة لها منحنى.',math:[['لو الجواب واحد','Cost = −log(ŷ)'],['لو الجواب صفر','Cost = −log(1 − ŷ)']],note:'اليسار: الجواب واحد. لو قال قريب من واحد، الخسارة صفر. ولو قال قريب من صفر، الخسارة تطير. واليمين عكسه. يعني الخطأ الواثق عقابه كبير جداً.'},
+{d:function(){lrLoss();},cap:'الحالتين نكتبهم في معادلة وحدة.',math:[['المعادلة','L = −[ y·log(ŷ) + (1−y)·log(1−ŷ) ]'],['لو y = 1','L = −log(ŷ)'],['لو y = 0','L = −log(1−ŷ)']],note:'الحيلة بسيطة: لما y واحد، الجزء الثاني ينضرب في صفر ويختفي. ولما y صفر، الجزء الأول يختفي. فتحفظ المعادلة وتعوّض وخلاص.'},
+{d:function(){lrLoss([[0.7,'0.357',0,-18]]);},cap:'نحسبها باليد: الجواب واحد، والنموذج قال 0.7.',math:[['نعوّض','L = −[ 1·log(0.7) + 0·log(0.3) ]'],['يبقى','L = −log(0.7)'],['الناتج','L = 0.357']],note:'مهم في الآلة: الرمز log في أرقام الملخص هو اللوغاريتم الطبيعي، يعني زر ln مو زر log.'},
+{d:function(){lrLoss([[0.1,'2.303',36,0],[0.5,'0.693',0,-18],[0.99,'0',-4,-18]]);},cap:'نفس الجواب واحد، بتوقعات مختلفة.',math:[['توقع صحيح تماماً','−log(1) = 0'],['توقع متردد','−log(0.5) = 0.693'],['توقع غلط','−log(0.1) = 2.303']],note:'كل ما ابتعد التوقع عن الجواب الصحيح، كبرت الخسارة بسرعة.'},
+{d:function(){lrBars([0.612,0.693,0.612],['الحالة الأولى','الحالة الثانية','الحالة الثالثة'],['0.612','0.693','0.612'],0.8);},cap:'التكلفة: متوسط خسائر كل الحالات.',math:[['المعادلة','J = (1/m) · Σ L'],['كاملة','J = −(1/m) · Σ [ y·log(h) + (1−y)·log(1−h) ]'],['مثال','(0.612 + 0.693 + 0.612) ÷ 3 = 0.639']],note:'الخسارة لحالة وحدة، والتكلفة لكل البيانات. وهدفنا نلقى الأوزان اللي تخلي التكلفة أقل شي.'},
+{d:function(){lrBowl(3);},cap:'كيف نوصل لأقل تكلفة؟ نفس النزول التدريجي من المحاضرة الثالثة.',math:[['القاعدة','θ := θ − α · ∂J/∂θ']],note:'الجزء الأخير في القاعدة هو الميل. كل خطوة نمشي عكسه، فننزل لقاع الوعاء. والرمز ألفا هو طول الخطوة، ويكتبه الملخص أحياناً إيتا، ونفس المعنى.'},
+{d:function(){lrBowl(3);},cap:'الميل هنا له شكل بسيط: الخطأ مضروب في المدخل.',math:[['لوزن w','(σ − y) · x'],['للانحياز b','σ − y'],['لكل البيانات','(1/m) · Σ (σ − y) · x']],note:'نفس تحديث الانحدار الخطي بالضبط. الفرق الوحيد أن التوقع يمر على السيغمويد. واحفظ كذلك: الانحياز ما له x، لأن مدخله واحد.'},
+{d:function(){lrGrad(['w1 = 0','w2 = 0','b = 0','z = 0'],false,'ŷ = 0.5');},cap:'مثال يدوي على حالة وحدة: كل الأوزان تبدأ من صفر.',math:[['المجموع','z = 0×3 + 0×2 + 0 = 0'],['التوقع','σ(0) = 0.5'],['الجواب الصحيح','y = 1'],['طول الخطوة','η = 0.1']],note:'الدوائر الزرقاء هي المدخلات: ثلاثة واثنين. ودايماً أول خطوة تحسب التوقع.'},
+{d:function(){lrGrad(['(0.5−1)×3','(0.5−1)×2','0.5−1','z = 0'],true,'ŷ = 0.5');},cap:'نحسب الميل لكل وزن: الخطأ ضرب مدخله.',math:[['الخطأ','0.5 − 1 = −0.5'],['ميل w1','−0.5 × 3 = −1.5'],['ميل w2','−0.5 × 2 = −1.0'],['ميل b','−0.5']],note:'كلها سالبة، لأن التوقع أقل من الجواب ونبي نرفعه.'},
+{d:function(){lrGrad(['w1 = 0.15','w2 = 0.10','b = 0.05','?'],true,'ŷ = ?');},cap:'نحدّث كل وزن: القديم ناقص الخطوة ضرب الميل.',math:[['w1 الجديد','0 − 0.1×(−1.5) = 0.15'],['w2 الجديد','0 − 0.1×(−1.0) = 0.10'],['b الجديد','0 − 0.1×(−0.5) = 0.05']],note:'سالب في سالب يصير موجب، فالأوزان زادت. وكذا خلصت خطوة تدريب وحدة.'},
+{d:function(){lrBatch(0,0,false,['0.5','0.5','0.5']);},cap:'مثال المحاضرة: ثلاث حالات مع بعض، وهذا اسمه النزول الدفعي.',math:[['المدخلات','x = 0 , 1 , 2'],['الأجوبة','y = 0 , 0 , 1'],['البداية','w = 0 , b = 0 , α = 1'],['التوقعات','p = 0.5 , 0.5 , 0.5']],note:'النقاط الخضراء هي الأجوبة، والزرقاء هي التوقعات. الأوزان صفر، فالمنحنى مسطّح والكل عند النصف. والدفعي يعني كل خطوة تستخدم كل البيانات.'},
+{d:function(){lrBatch(0,0,true);},cap:'نحسب خطأ كل حالة، وهذي الخطوط الحمراء.',math:[['الحالة الأولى','0.5 − 0 = 0.5'],['الحالة الثانية','0.5 − 0 = 0.5'],['الحالة الثالثة','0.5 − 1 = −0.5']],note:'الخطأ دايماً التوقع ناقص الجواب، والإشارة مهمة.'},
+{d:function(){lrBatch(0,0,true);},cap:'نحسب الميلين، ثم نحدّث.',math:[['ميل w','(0.5×0 + 0.5×1 − 0.5×2) ÷ 3 = −0.167'],['ميل b','(0.5 + 0.5 − 0.5) ÷ 3 = 0.167'],['w الجديد','0 − 1×(−0.167) = 0.167'],['b الجديد','0 − 1×(0.167) = −0.167']],note:'ميل w: كل خطأ مضروب في x حقه. ميل b: الأخطاء لحالها بدون ضرب. وبعدين اقسم على عدد الحالات.'},
+{d:function(){lrBatch(0.167,-0.167,false,['0.458','0.500','0.542']);},cap:'نعيد التوقعات بالأوزان الجديدة. المنحنى بدأ يميل بالاتجاه الصح.',math:[['عند x = 0','p = 0.458'],['عند x = 1','p = 0.500'],['عند x = 2','p = 0.542']],note:'الحالة الأولى جوابها صفر ونزلت تحت النصف، والثالثة جوابها واحد وطلعت فوق النصف. تحسّن بخطوة وحدة.'},
+{d:function(){lrBars([0.693,0.639],['قبل الخطوة','بعد الخطوة'],['0.693','0.639'],0.8,1);},cap:'التأكيد: التكلفة نزلت.',math:[['قبل','J = 0.693'],['بعد','(0.612 + 0.693 + 0.612) ÷ 3 = 0.639']],note:'نزول التكلفة هو الدليل أن الخطوة صحيحة. ونكرر نفس الخطوات لين تستقر.'},
+{d:function(){lrOvr(null);},cap:'لو الفئات أكثر من اثنتين، عندنا طريقتين. الأولى: واحد ضد الباقي.',math:[['الجواب','y ∈ {1 , 2 , ... , K}'],['عدد المصنفات','K']],note:'الفكرة: نحوّل المشكلة الكبيرة إلى مشاكل ثنائية سهلة. عندنا ثلاث فئات، فنبني ثلاث مصنفات.'},
+{d:function(){lrOvr(0);},cap:'المصنف الأول يقول: سليم، أو أي شي ثاني.',math:[['المصنف الأول','الفئة 1 ضد الباقي']],note:'الباقي يصيرون فئة وحدة رمادية. وهذا انحدار لوجستي عادي بخط واحد.'},
+{d:function(){lrOvr(1);},cap:'المصنف الثاني يقول: زكام، أو أي شي ثاني.',math:[['المصنف الثاني','الفئة 2 ضد الباقي']],note:'نفس الشغل، بس غيّرنا الفئة اللي ندور عليها.'},
+{d:function(){lrOvr(2);},cap:'المصنف الثالث، ثم نختار صاحب أعلى احتمال.',math:[['المصنف الثالث','الفئة 3 ضد الباقي'],['القرار','ŷ = argmax h(x)']],note:'الرمز argmax معناه: رقم الفئة اللي احتمالها أكبر شي، مو الاحتمال نفسه.'},
+{d:function(){lrBars([2,1,0.1],['الفئة 0','الفئة 1','الفئة 2'],['2.0','1.0','0.1'],2.5);},cap:'الطريقة الثانية: سوفت ماكس. نموذج واحد يعطي درجة لكل فئة.',math:[['الدرجات','z = [ 2.0 , 1.0 , 0.1 ]']],note:'كل فئة لها أوزانها وانحيازها. الدرجات أرقام عادية مو احتمالات، ونبي نحولها لاحتمالات.'},
+{d:function(){lrBars([7.389,2.718,1.105],['الفئة 0','الفئة 1','الفئة 2'],['7.389','2.718','1.105'],9);},cap:'الخطوة الأولى: احسب e أُس كل درجة، ثم اجمعهم.',math:[['الأُسس','e^2 , e^1 , e^0.1'],['المجموع','7.389 + 2.718 + 1.105 = 11.212']],note:'الأُس يخلي كل الأرقام موجبة ويكبّر الفرق بين الدرجات.'},
+{d:function(){lrBars([0.659,0.242,0.099],['الفئة 0','الفئة 1','الفئة 2'],['0.659','0.242','0.099'],0.8,0);},cap:'الخطوة الثانية: اقسم كل واحد على المجموع.',math:[['المعادلة','P(k) = e^(z_k) ÷ Σ e^(z_j)'],['الفئة 0','7.389 ÷ 11.212 = 0.659'],['الفئة 1','2.718 ÷ 11.212 = 0.242'],['الفئة 2','1.105 ÷ 11.212 = 0.099']],note:'الاحتمالات مجموعها واحد، والجواب هو الأكبر: الفئة صفر. والنموذج هنا واحد يطلّع الفئات كلها مع بعض، بدل مصنف مستقل لكل فئة.'},
+{d:function(){lrBars([0.659,0.242,0.099],['الفئة 0','الفئة 1','الفئة 2'],['0.659','0.242','0.099'],0.8,0);},cap:'الخسارة هنا: خذ احتمال الفئة الصحيحة بس.',math:[['المعادلة','L = −Σ y_k · log(p_k)'],['لو الجواب الفئة 0','y = [1 , 0 , 0]'],['نعوّض','L = −log(0.659) = 0.417'],['تحديث الأوزان','W := W − α · dW']],note:'الأصفار في الجواب تلغي كل الحدود إلا الفئة الصحيحة. والتعويض هنا مثال من عندي، مو من الملخص. والمشتق نفس الشكل: الخطأ ضرب المدخل، لكل فئة.'},
+{d:lrMnist,cap:'مثال الأرقام المكتوبة: كم معامل عندنا؟',math:[['حجم الصورة','28 × 28 = 784'],['مع الانحياز','784 + 1 = 785'],['الفئات','10'],['عدد المعاملات','785 × 10 = 7850']],note:'كل فئة تحتاج وزن لكل مدخل. وأعلى احتمال يعطينا الجواب، مثل الفئة أربعة باحتمال 0.72. وهذي مسألة حسابية سهلة ومحتملة في الاختبار.'},
+{d:lrTable,cap:'الخلاصة: الفرق بين التصنيف الثنائي وتعدد الفئات.',math:[],note:'احفظ الجدول صف صف، لأنه يلخص الفروق كلها في مكان واحد.'}
+];
+
+/* ---------- svm ---------- */
+var SVN=[0.855,0.519],SVD=[0.519,-0.855],SVP=[237,276],SVH=48;
+function svPt(off,t){return [SVP[0]+off*SVN[0]+t*SVD[0],SVP[1]+off*SVN[1]+t*SVD[1]];}
+function svLine(off,c,w,dash){var a=svPt(off,-60),b=svPt(off,360);return L(a[0],a[1],b[0],b[1],c,w,dash);}
+function svBall(x,y,c,faint){var e=E('circle',{cx:x,cy:y,r:13,style:'fill:'+v(c)});if(faint){e.setAttribute('opacity','0.3');}}
+function svmFree(o){
+  var BL=[[150,80],[230,95],[310,60],[170,170],[225,150],[120,215],[175,240]],RD=[[440,140],[350,185],[340,245],[450,245]];
+  if(o.street){
+    var p=[svPt(-SVH,-60),svPt(-SVH,360),svPt(SVH,360),svPt(SVH,-60)];
+    E('polygon',{points:p.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' '),opacity:0.7,style:'fill:'+v('f-out')});
+    svLine(0,'ink',3);
+  }
+  if(o.H){svLine(SVH,'m2',2,'7 5');svLine(-SVH,'m1',2,'7 5');
+    [[205,'m2','7 5','H1: wᵀx + b = +1'],[235,'ink','','H0: wᵀx + b = 0'],[265,'m1','7 5','H2: wᵀx + b = −1']].forEach(function(r){L(500,r[0],530,r[0],r[1],2.5,r[2]||null);T(602,r[0],r[3],'sn');});
+  }
+  if(o.cands){L(325,5,325,295,'ink',2.5);L(325-0.357*155,160+155,325+0.357*155,160-155,'m3',2.5);L(325-0.714*130,160+130,325+0.714*130,160-130,'m4',2.5);}
+  var SV=[[310,60],[350,185]];
+  function isSV(p){return SV.some(function(s){return s[0]===p[0]&&s[1]===p[1];});}
+  BL.forEach(function(p){svBall(p[0],p[1],'m1',o.zero&&!isSV(p));});
+  RD.forEach(function(p){svBall(p[0],p[1],'m2',o.zero&&!isSV(p));});
+  if(o.sv){SV.forEach(function(s){E('circle',{cx:s[0],cy:s[1],r:19,style:'fill:none;stroke:'+v('ink')+';stroke-width:2.5'});});}
+  if(o.lab){T(150,40,'y = −1','sn');T(470,105,'y = +1','sn');}
+}
+function gx(x){return 70+x*75;}function gy(y){return 270-y*38;}
+function svmGrid(o){
+  if(o.shade){
+    E('rect',{x:gx(0),y:14,width:gx(7.3)-gx(0),height:gy(4)-14,opacity:0.6,style:'fill:'+v('f-in')});
+    E('rect',{x:gx(0),y:gy(2),width:gx(7.3)-gx(0),height:gy(0)-gy(2),opacity:0.6,style:'fill:'+v('f-hid')});
+  }
+  L(gx(0),gy(0),gx(7.4),gy(0),'ax');L(gx(0),gy(0),gx(0),gy(6.6),'ax');
+  for(var a=1;a<=7;a++){T(gx(a),gy(0)+15,String(a));}
+  for(var b=1;b<=6;b++){T(gx(0)-15,gy(b),String(b));}
+  T(gx(7.4)+16,gy(0),'x1','sn');T(gx(0)+22,14,'x2','sn');
+  if(o.lines!==0){
+    L(gx(0),gy(3),gx(7.2),gy(3),'ink',3);T(gx(7.2)+30,gy(3),'= 0','sn');
+    if(o.lines!==1){L(gx(0),gy(4),gx(7.2),gy(4),'m1',2,'7 5');L(gx(0),gy(2),gx(7.2),gy(2),'m2',2,'7 5');T(gx(7.2)+30,gy(4),'= −1','sn');T(gx(7.2)+30,gy(2),'= +1','sn');}
+  }
+  if(o.vec){
+    L(gx(0),gy(0),gx(3),gy(0),'m3',2,'5 4');L(gx(3),gy(0),gx(3),gy(4),'m3',2,'5 4');
+    A([gx(0),gy(0)],[gx(3),gy(4)],true,0,0);
+    T(gx(1.5),gy(0)-14,'3','sn');T(gx(3)+16,gy(2),'4','sn');T(gx(1.3),gy(2.3),'5','sn');
+  }
+  if(!o.bare){
+    var TOP=[[1,5],[2,5],[4,5],[6,5],[3,6],[6,6],[3,4]],BOT=[[1,1],[3,1],[4,1],[6,1],[2,1.5],[4,1.6],[3,2]];
+    TOP.forEach(function(p){lrDot(gx(p[0]),gy(p[1]),'m1',8);});
+    BOT.forEach(function(p){lrDot(gx(p[0]),gy(p[1]),'m2',8);});
+    if(o.sv){[[3,4],[3,2]].forEach(function(p){E('circle',{cx:gx(p[0]),cy:gy(p[1]),r:14,style:'fill:none;stroke:'+v('ink')+';stroke-width:2.5'});});}
+  }
+  if(o.hl){var h=o.hl;E('circle',{cx:gx(h[0]),cy:gy(h[1]),r:14,style:'fill:none;stroke:'+v('m3')+';stroke-width:3'});T(gx(h[0])+h[3],gy(h[1])+h[4],h[2],'sn');}
+  if(o.dist){o.dist.forEach(function(p){L(gx(p[0]),gy(p[1]),gx(p[0]),gy(3),'m3',3.5);T(gx(p[0])-16,gy((p[1]+3)/2),String(p[1]-3),'sn');});}
+  if(o.margin){
+    L(gx(5),gy(2),gx(5),gy(4),'m3',3.5);L(gx(5)-8,gy(2),gx(5)+8,gy(2),'m3',3.5);L(gx(5)-8,gy(4),gx(5)+8,gy(4),'m3',3.5);
+    T(gx(5)-42,gy(2.5),'العرض 2','sn');
+    if(o.half){L(gx(5.6),gy(3),gx(5.6),gy(4),'m4',3.5);T(gx(5.6)+46,gy(3.5),'1 ÷ ‖w‖','sn');}
+  }
+}
+function sv1D(mapped){
+  var R=[-4,-3.2,-2.4,2.6,3.1,4],B=[0.8,1.2,1.7];
+  function px(x){return 340+x*65;}
+  if(!mapped){
+    L(40,150,640,150,'ax');L(340,138,340,162,'ax');T(340,178,'0');T(650,150,'x','sn');
+    R.forEach(function(x){lrDot(px(x),150,'m2',9);});B.forEach(function(x){lrDot(px(x),150,'m1',9);});
+    return;
+  }
+  function py(x){return 270-x*x*13;}
+  L(40,270,640,270,'ax');L(340,280,340,18,'ax');T(352,282,'0');T(650,270,'x','sn');T(364,18,'x²','sn');
+  var pts=[];for(var x=-4.2;x<=4.21;x+=0.1){pts.push(px(x).toFixed(1)+','+py(x).toFixed(1));}
+  E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v('ax')+';stroke-width:1.5;stroke-dasharray:4 4'});
+  L(40,py(2.1),640,py(2.1),'m3',3);
+  R.forEach(function(x){lrDot(px(x),py(x),'m2',9);});B.forEach(function(x){lrDot(px(x),py(x),'m1',9);});
+}
+function svCircle(){
+  var IN=[0.4,0.7,0.9,0.5,0.8,0.6,0.9,0.45],OUT=[2,2.2,1.9,2.1,2.2,2,1.9,2.1,2.2,2];
+  L(60,150,280,150,'ax');L(170,40,170,260,'ax');
+  L(400,270,650,270,'ax');L(525,280,525,40,'ax');T(540,40,'x1² + x2²','sn');T(660,270,'x1','sn');
+  L(400,182,650,182,'m3',3);
+  function both(r,an,c){var x=r*Math.cos(an),y=r*Math.sin(an);lrDot(170+x*50,150-y*50,c,7);lrDot(525+x*52,270-r*r*40,c,7);}
+  IN.forEach(function(r,k){both(r,(k*45+15)*Math.PI/180,'m2');});
+  OUT.forEach(function(r,k){both(r,k*36*Math.PI/180,'m1');});
+  A([295,150],[385,150],true,0,0);T(340,128,'φ','sn');
+}
+function svmTable(hl){
+  var H=['x1','x2','√2·x1','√2·x2','x1²','√2·x1·x2','x2²'];
+  var Rw=[['0','0','0','0','0','0','0'],['0','1','0','1.414','0','0','1'],['1','0','1.414','0','1','0','0'],['1','1','1.414','1.414','1','1.414','1']];
+  function cx(k){return 50+k*96;}
+  E('rect',{x:10,y:20,width:180,height:250,rx:6,opacity:0.7,style:'fill:'+v('f-in')});
+  if(hl!==null){E('rect',{x:10,y:66+hl*50,width:660,height:48,rx:6,style:'fill:none;stroke:'+v('m2')+';stroke-width:2.5'});}
+  H.forEach(function(h,k){T(cx(k),42,h,'sn');});
+  L(10,64,670,64,'ax',1.5);
+  Rw.forEach(function(r,i){r.forEach(function(c,k){T(cx(k),90+i*50,c,k<2?'sn':'st');});});
+}
+function svmRBF(){
+  function px(d){return 80+d*130;}function py(k){return 250-k*200;}
+  L(80,250,620,250,'ax');L(80,250,80,30,'ax');
+  T(64,50,'1');T(64,250,'0');
+  for(var d=0;d<=4;d++){T(px(d),268,String(d));}
+  var pts=[];for(var u=0;u<=4.01;u+=0.05){pts.push(px(u).toFixed(1)+','+py(Math.exp(-0.5*u*u)).toFixed(1));}
+  E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v('m1')+';stroke-width:3.5;stroke-linecap:round'});
+  [[0,'1',30,0],[1,'0.61',34,-6],[2,'0.14',30,-14]].forEach(function(q){var k=Math.exp(-0.5*q[0]*q[0]);lrDot(px(q[0]),py(k),'m2',6);T(px(q[0])+q[2],py(k)+q[3],q[1],'sn');});
+  T(350,288,'المسافة بين النقطتين');T(210,30,'التشابه','sn');
+}
+function svmCM(hl){
+  var c=[[240,90,'TP'],[380,90,'FN'],[240,170,'FP'],[380,170,'TN']];
+  c.forEach(function(q){var on=hl.indexOf(q[2])>=0;
+    E('rect',{x:q[0],y:q[1],width:130,height:70,rx:4,style:'fill:'+v(on?'f-out':'f-bias')+';stroke:'+v(on?'m3':'ax')+';stroke-width:'+(on?2.5:1.5)});T(q[0]+65,q[1]+35,q[2],'sn');});
+  T(305,64,'توقع موجب');T(445,64,'توقع سالب');
+  T(160,125,'حقيقي موجب');T(160,205,'حقيقي سالب');
+}
+var S_SVM=[
+{d:function(){svmFree({cands:true});},cap:'عندنا فئتين، وفيه خطوط كثيرة تفصل بينهم. أيّها الأفضل؟',math:[],note:'الثلاث خطوط كلها تفصل صح. بس الخط اللي يمر لاصق في النقاط خطير: لو جات نقطة جديدة قريبة منه، بيغلط فيها. هذا اللي توريه السلايدات من 3 إلى 11.'},
+{d:function(){svmFree({street:true});},cap:'الفكرة: اختر الخط اللي حوله أعرض شارع فاضي.',math:[['اسم عرض الشارع','margin'],['اسم الطريقة','Maximum Margin Classifier']],note:'الشارع يعطي مسافة أمان من الجهتين، فالنقاط الجديدة القريبة ما تنغلط بسهولة. عشان كذا يسمونها مصنّف الهامش الأكبر.'},
+{d:function(){svmFree({street:true,sv:true});},cap:'النقاط اللي تلمس حافة الشارع اسمها المتجهات الداعمة.',math:[['الاسم','support vectors']],note:'هي اللي تحدد مكان الخط، كأنها تسند الشارع من الجهتين. ومن هنا جاء اسم الخوارزمية.'},
+{d:function(){svmFree({street:true,sv:true,zero:true});},cap:'باقي النقاط ما لها أي تأثير على الخط.',math:[['وزن النقاط الداعمة','≠ 0'],['وزن باقي النقاط','= 0']],note:'لو حذفت أي نقطة باهتة، الخط ما يتحرك. ولو حرّكت نقطة داعمة، يتحرك الخط. وعادةً عددها قليل جداً مقارنة بالبيانات.'},
+{d:function(){svmFree({street:true,sv:true});},cap:'مصطلحات السلايد 14 بلغة الرسمة.',math:[['الكور','data'],['العصا','classifier'],['البحث عن أعرض شارع','optimization'],['نقل البيانات لفضاء ثاني','kernelling'],['الورقة في الأبعاد الأعلى','hyperplane']],note:'في بعدين الفاصل خط، وفي أبعاد أكثر يصير سطح مستوي اسمه هايبربلين.'},
+{d:function(){svmFree({street:true,lab:true});},cap:'نعطي الفئتين قيم: موجب واحد وسالب واحد.',math:[['الفئة الأولى','y = +1'],['الفئة الثانية','y = −1']],note:'انتبه: هنا ما نستخدم صفر وواحد مثل الانحدار اللوجستي. والإشارة لها فايدة بتشوفها في شرط الهامش.'},
+{d:function(){svmFree({street:true,H:true,sv:true});},cap:'الشارع نوصفه بثلاث خطوط.',math:[['الخط الأوسط','wᵀx + b = 0'],['حافة الموجب','wᵀx + b = +1'],['حافة السالب','wᵀx + b = −1']],note:'كل نقاط الموجب لازم تعطي واحد أو أكثر، وكل نقاط السالب سالب واحد أو أقل. يعني ولا نقطة داخل الشارع.'},
+{d:function(){svmFree({street:true,H:true});},cap:'من وين جات wᵀx + b؟ هي معادلة الخط العادية.',math:[['معادلة الخط في المدرسة','y = ax + b'],['بأسماء المحاضرة','w1·x1 + w2·x2 + b = 0'],['مختصرة','wᵀx + b = 0']],note:'الأوزان w، والإحداثيات x، والثابت b. نفس الانحدار اللوجستي: الثابت θ0 هو b. والهدف كله: نلقى w و b اللي يعطون أعرض شارع.'},
+{d:function(){svmGrid({lines:0});},cap:'مثال السلايدات 24 إلى 26: نقاط على شبكة.',math:[['كل نقطة','(x1 , x2)'],['يعني نفسها','(x , y)']],note:'النقاط الزرقاء فوق فئة، والبرتقالية تحت فئة ثانية. والمطلوب نفهم كيف الخطوط تحكم على كل نقطة.'},
+{d:function(){svmGrid({lines:1});},cap:'الخط الأوسط هو الخط الأفقي عند ارتفاع ثلاثة.',math:[['معادلته العادية','x2 = 3'],['ننقل كل شي لجهة وحدة','0·x1 − 1·x2 + 3 = 0'],['يعني','w1 = 0 , w2 = −1 , b = 3']],note:'السر هنا: نقلنا x2 للجهة الثانية فصار معامله سالب واحد. في الصندوق الأحمر بالسلايد مكتوب أن w تساوي صفر وواحد، والصح صفر وسالب واحد. الإشارة ناقصة في الصندوق، لكن المعادلات الصفراء في نفس السلايد صحيحة.'},
+{d:function(){svmGrid({});},cap:'عشان نعرف وين النقطة، نعوّض فيها. وهنا التعويض سهل جداً.',math:[['الدالة','f = 0·x1 − 1·x2 + 3'],['تختصر إلى','f = 3 − x2']],note:'لأن وزن x1 صفر، قيمة x1 ما تفرق. بس خذ ارتفاع النقطة واطرحه من ثلاثة. ولهذا الخطوط كلها أفقية.'},
+{d:function(){svmGrid({hl:[3,4,'3 − 4 = −1',-70,20]});},cap:'النقطة (3 , 4) من السلايد 25.',math:[['نعوّض','−4 + 3 = −1'],['النتيجة','على خط السالب واحد بالضبط']],note:'عشان كذا خط الارتفاع أربعة هو حافة الفئة السالبة: أي نقطة عليه تعطي سالب واحد بالضبط.'},
+{d:function(){svmGrid({hl:[3,2,'3 − 2 = +1',75,-16]});},cap:'النقطة (3 , 2).',math:[['نعوّض','−2 + 3 = +1'],['النتيجة','على خط الموجب واحد بالضبط']],note:'وخط الارتفاع اثنين هو حافة الفئة الموجبة. يعني الشارع محصور بين ارتفاع اثنين وأربعة، والخط الأوسط في نصه.'},
+{d:function(){svmGrid({hl:[2,5,'3 − 5 = −2',-4,-26]});},cap:'النقطة (2 , 5) أبعد من الحافة.',math:[['نعوّض','−5 + 3 = −2'],['الشرط','−2 ≤ −1'],['النتيجة','الفئة السالبة']],note:'السلايد كتبها مختصرة: سالب خمسة زائد ثلاثة أصغر من أو يساوي سالب واحد. يعني الناتج سالب اثنين، وهو فعلاً أصغر من سالب واحد، فالنقطة برّا الشارع من جهة السالب.'},
+{d:function(){svmGrid({hl:[1,1,'3 − 1 = +2',8,-26]});},cap:'النقطة (1 , 1) في الجهة الثانية.',math:[['نعوّض','−1 + 3 = +2'],['الشرط','2 ≥ +1'],['النتيجة','الفئة الموجبة']],note:'كل ما بعدت النقطة عن الشارع، يكبر الرقم. والإشارة تقول أي جهة.'},
+{d:function(){svmGrid({shade:true,sv:true});},cap:'السلايد 26 يلخص كل شي في خمس مناطق.',math:[['النقاط الزرقاء فوق','f < −1'],['حافة السالب','f = −1'],['الخط الأوسط','f = 0'],['حافة الموجب','f = +1'],['النقاط البرتقالية تحت','f > +1']],note:'النقطتين اللي على الحواف بالضبط هم المتجهات الداعمة. وما فيه ولا نقطة داخل الشارع. ولاحظ أن الموجب هنا تحت، لأن وزن x2 سالب.'},
+{d:function(){svmGrid({margin:true});},cap:'عرض الشارع هنا تشوفه بعينك: من ارتفاع اثنين إلى أربعة.',math:[['بالعين','4 − 2 = 2'],['بالقانون','2 ÷ ‖w‖ = 2 ÷ 1 = 2']],note:'القانون نشرحه بعد شوي، بس شف أنه يطلع نفس الجواب. وهذا الربط بين المثال والقانون مني، مو مكتوب في السلايدات.'},
+{d:function(){svmGrid({bare:true,vec:true,lines:0});},cap:'أول أداة: طول المتجه، واسمه النورم.',math:[['القانون','‖x‖ = √( x1² + x2² + x3² )'],['تربيعه','‖x‖² = x1² + x2² + x3² = xᵀx'],['مثال من عندي','‖(3 , 4)‖ = √(9 + 16) = 5'],['في مثال السلايدات','‖w‖ = √( 0² + (−1)² ) = 1']],note:'هو فيثاغورس. والخطين العموديين يعنون الطول، أما الخط الواحد فيعني القيمة المطلقة.'},
+{d:function(){svmGrid({dist:[[3,4],[2,5]]});},cap:'ثاني أداة: بُعد نقطة عن خط.',math:[['القانون','d = |w1·x0 + w2·y0 + b| ÷ √(w1² + w2²)'],['مختصر','d = |wᵀx + b| ÷ ‖w‖'],['النقطة (3 , 4)','|−4 + 3| ÷ 1 = 1'],['النقطة (2 , 5)','|−5 + 3| ÷ 1 = 2']],note:'البسط هو نفس التعويض اللي سويناه، بس بالقيمة المطلقة. والمقام هو النورم. وتقدر تتأكد من الرسمة: الخطين الأخضرين طولهم واحد واثنين.'},
+{d:function(){svmGrid({margin:true,half:true});},cap:'الحين نحسب عرض الشارع بالقانون.',math:[['أي نقطة على الحافة','|wᵀx + b| = 1'],['بُعدها عن الخط الأوسط','1 ÷ ‖w‖'],['عرض الشارع كامل','2 ÷ ‖w‖']],note:'الحافة بعيدة عن الوسط واحد على النورم، والشارع له حافتين، فالعرض الكامل اثنين على النورم. هذا أهم قانون في المحاضرة.'},
+{d:function(){svmGrid({shade:true,sv:true});},cap:'شرط الهامش: نجمع الشرطين في شرط واحد.',math:[['للموجب','wᵀx + b ≥ +1'],['للسالب','wᵀx + b ≤ −1'],['الاثنين مع بعض','y · (wᵀx + b) ≥ 1']],note:'الحيلة: نضرب في y. لو y موجب واحد ما يتغير شي. ولو y سالب واحد، الضرب في سالب يقلب المتباينة فيصير نفس الشكل. عشان كذا اخترنا موجب وسالب بدل صفر وواحد.'},
+{d:function(){svmGrid({shade:true,sv:true});},cap:'نتأكد من الشرط على نقاط المثال.',math:[['النقطة (1 , 1) موجبة','(+1) × (+2) = 2 ≥ 1'],['النقطة (2 , 5) سالبة','(−1) × (−2) = 2 ≥ 1'],['النقطة (3 , 4) داعمة','(−1) × (−1) = 1'],['النقطة (3 , 2) داعمة','(+1) × (+1) = 1']],note:'كل النقاط تحقق الشرط. والنقاط الداعمة تحققه بالمساواة بالضبط، وهذا تعريفها. وهذا التحقق من عندي.'},
+{d:function(){svmFree({street:true,H:true,sv:true});},cap:'الهامش الصلب: كل نقطة لازم تحقق الشرط، ونبي أعرض شارع.',math:[['نكبّر','2 ÷ ‖w‖'],['يعني نصغّر','‖w‖'],['وللسهولة نصغّر','‖w‖² ÷ 2']],note:'تكبير الكسر مثل تصغير مقامه. والتربيع والقسمة على اثنين ما يغيرون مكان الأفضل، بس يسهّلون الاشتقاق. هذا معنى عبارة للسهولة الرياضية في السلايد.'},
+{d:function(){svmFree({street:true,H:true,sv:true});},cap:'دالة التكلفة في الخوارزمية.',math:[['صغّر','f(w , b) = ‖w‖² ÷ 2'],['بشرط','y · (wᵀx + b) ≥ 1'],['لكل نقطة','n = 1 ... N']],note:'بالكلام: دوّر على w1 و w2 و b اللي يعطون أعرض شارع، بشرط ما تدخل ولا نقطة الشارع ولا تكون في الجهة الغلط. وكلمة صلب معناها ما نسمح ولا بغلطة وحدة.'},
+{d:function(){sv1D(false);},cap:'مشكلة: البيانات أحياناً ما يفصلها خط.',math:[],note:'الأحمر على الطرفين والأزرق في النص. أي نقطة فصل وحدة بتغلط. والأرقام في هالرسمة من عندي بنفس فكرة السلايد.'},
+{d:function(){sv1D(true);},cap:'الحل: نضيف بُعد جديد، فكل نقطة x تصير (x , x²).',math:[['النقطة قبل','x'],['النقطة بعد','(x , x²)'],['مثال','2.6 → (2.6 , 6.76)']],note:'التربيع يرفع النقاط البعيدة عن الصفر. الأحمر صار فوق والأزرق تحت، والحين خط واحد يفصلهم. هذي هندسة الخصائص.'},
+{d:svCircle,cap:'نفس الفكرة في بعدين: دائرة داخل دائرة.',math:[['التحويل','φ : x → φ(x)'],['من بعدين لثلاثة','R² → R³']],note:'الرسمة اليمين من عندي: الارتفاع فيها هو مجموع المربعات، فالنقاط الداخلية تنزل والخارجية تطلع، وسطح أفقي يفصلهم. وتحويل البيانات لفضاء ثاني هو الكيرنل.'},
+{d:function(){svmTable(null);},cap:'أول كيرنل: كثير الحدود.',math:[['المعادلة','K(xi , xj) = (1 + xiᵀxj)^p'],['الدرجة','p = 1 , 2 , 3 , ...'],['التحويل عند الدرجة الثانية','φ(x) = [1 , √2·x1 , √2·x2 , x1² , √2·x1·x2 , x2²]']],note:'النقطة اللي لها خاصيتين تصير ست خصائص. والجدول من السلايد يطبّق التحويل على أربع نقاط.'},
+{d:function(){svmTable(3);},cap:'نطبّق على الصف الأخير: النقطة (1 , 1).',math:[['الخانة الأولى','√2 × 1 = 1.414'],['الخانة الثانية','√2 × 1 = 1.414'],['الخانة الثالثة','1² = 1'],['الخانة الرابعة','√2 × 1 × 1 = 1.414'],['الخانة الخامسة','1² = 1']],note:'الرقم 1.414 هو جذر اثنين. وأي صفر يصفّر الحاصل كله، عشان كذا أول صف كله أصفار. والخانة الأولى في التحويل قيمتها واحد دايماً، والسلايد ما كتبها في الجدول.'},
+{d:function(){svmTable(1);},cap:'صف ثاني: النقطة (0 , 1).',math:[['الخانة الأولى','√2 × 0 = 0'],['الخانة الثانية','√2 × 1 = 1.414'],['الخانة الثالثة','0² = 0'],['الخانة الرابعة','√2 × 0 × 1 = 0'],['الخانة الخامسة','1² = 1']],note:'جرّب الصف الثالث بنفسك وقارن بالجدول.'},
+{d:svmRBF,cap:'ثاني كيرنل: الغاوسي، واسمه الثاني RBF.',math:[['المعادلة','K = e^( −‖xi − xj‖² ÷ 2σ² )'],['بشكل ثاني','K = e^( −γ · ‖xi − xj‖² )'],['الأبعاد','R^n → R^∞']],note:'يقيس التشابه: نقطتين متطابقتين يعطون واحد، وكل ما بعدوا يقرب من صفر. والرسمة بقيمة جاما نص، من عندي. وهذا الكيرنل يقابل تحويل لعدد لا نهائي من الأبعاد.'},
+{d:svmRBF,cap:'أي كيرنل أستخدم؟',math:[['أول تجربة','RBF'],['بعدها','جرّب الباقي']],note:'ابدأ بالغاوسي لأنه غالباً يشتغل زين، ثم جرّب غيره بالتجربة والخطأ. والاختيار يعتمد على مجال المشكلة، وممكن تبني كيرنل خاص فيك.'},
+{d:function(){svmCM(['TP','FN']);},cap:'مقاييس التقييم في آخر المحاضرة. أولها الحساسية.',math:[['الحساسية','TPR = TP ÷ (TP + FN)'],['اسمها الثاني','recall']],note:'من كل الموجبين الحقيقيين، كم واحد لقطه النموذج. والمقام هو الصف الأول كامل. وانتبه: هنا الموجب في الصف الأول، عكس جدول المحاضرة الخامسة، فاقرأ العناوين دايماً.'},
+{d:function(){svmCM(['TN','FP']);},cap:'النوعية: نفس الفكرة للسالب.',math:[['النوعية','TNR = TN ÷ (TN + FP)']],note:'من كل السالبين الحقيقيين، كم واحد عرفه النموذج سالب. والمقام هو الصف الثاني كامل.'},
+{d:function(){svmCM(['TP','FP']);},cap:'الدقة الإيجابية: نمشي مع العمود بدل الصف.',math:[['المعادلة','PPV = TP ÷ (TP + FP)'],['اسمها الثاني','precision']],note:'من كل اللي قال عنهم النموذج موجب، كم واحد فعلاً موجب. المقام هنا هو العمود الأول.'},
+{d:function(){svmCM(['TP','TN','FP','FN']);},cap:'آخر مقياسين: إف ون ونسبة الصح.',math:[['F1','2 · PPV · TPR ÷ (PPV + TPR)'],['F1 بشكل ثاني','2TP ÷ (2TP + FP + FN)'],['ACC','(TP + TN) ÷ (TP + TN + FP + FN)']],note:'مقياس F1 يجمع الدقة الإيجابية والحساسية في رقم واحد. ومقياس ACC هو نسبة الصح من الكل، نفس اللي شرحناه قبل.'}
+];
+
+/* ---------- pca ---------- */
+var PU=[0.8,0.6],PV=[-0.6,0.8],PO=[0.966,0.259],PS=30;
+var PPTS=[[-5,0.4],[-3.3,-0.6],[-1.6,0.7],[0.2,-0.5],[1.8,0.6],[3.4,-0.7],[5,0.4]].map(function(q){return [0.8*q[0]-0.6*q[1],0.6*q[0]+0.8*q[1]];});
+function ppx(x){return 340+x*PS;}function ppy(y){return 150-y*PS;}
+function pcaPlot(o){
+  var dirs={pca:PU,perp:PV,other:PO},d=dirs[o.line];
+  L(40,150,640,150,'ax');L(340,22,340,262,'ax');T(652,150,'x1','sn');T(340,12,'x2','sn');
+  if(d){L(ppx(-6.5*d[0]),ppy(-6.5*d[1]),ppx(6.5*d[0]),ppy(6.5*d[1]),o.line==='pca'?'m3':'m4',3);}
+  PPTS.forEach(function(p){
+    var f=null;
+    if(o.proj==='perp'&&d){var s=p[0]*d[0]+p[1]*d[1];f=[s*d[0],s*d[1]];}
+    if(o.proj==='vert'){f=[p[0],0.75*p[0]];}
+    if(f){L(ppx(p[0]),ppy(p[1]),ppx(f[0]),ppy(f[1]),o.proj==='vert'?'m1':'m2',3);}
+    if(o.dots&&d){var s2=p[0]*d[0]+p[1]*d[1];E('circle',{cx:ppx(s2*d[0]),cy:ppy(s2*d[1]),r:5,style:'fill:none;stroke:'+v('m2')+';stroke-width:2.5'});}
+  });
+  PPTS.forEach(function(p){lrDot(ppx(p[0]),ppy(p[1]),'m1',7);});
+  function strip(dd,y,c,label){
+    L(150,y,530,y,'ax',1.5);
+    PPTS.forEach(function(p){var s=p[0]*dd[0]+p[1]*dd[1];lrDot(340+s*PS,y,c,6);});
+    if(label){T(80,y,label,'sn');}
+  }
+  if(o.strip==='pca'){strip(PU,282,'m2','z1');}
+  if(o.strip==='both'){strip(PU,266,'m2','الاتجاه الصح');strip(PV,287,'m4','الاتجاه الغلط');}
+  if(o.u){
+    A([340,150],[ppx(2.6*PU[0]),ppy(2.6*PU[1])],true,0,0);A([340,150],[ppx(-2.6*PU[0]),ppy(-2.6*PU[1])],true,0,0);
+    T(ppx(2.6*PU[0])+8,ppy(2.6*PU[1])-20,'u(1)','sn');T(ppx(-2.6*PU[0])-14,ppy(-2.6*PU[1])+22,'−u(1)','sn');
+  }
+}
+function pnx(x){return 90+x*60;}function pny(y){return 270-y*60;}
+function pcaNum(st){
+  L(pnx(0),pny(0),pnx(7.2),pny(0),'ax');L(pnx(0),pny(0),pnx(0),pny(4.3),'ax');
+  for(var a=1;a<=7;a++){T(pnx(a),pny(0)+15,String(a));}
+  for(var b=1;b<=4;b++){T(pnx(0)-15,pny(b),String(b));}
+  L(pnx(0),pny(0),pnx(5.6),pny(4.2),'m3',3);
+  T(pnx(6.5),pny(3.4),'u = (0.8 , 0.6)','sn');
+  lrDot(pnx(4),pny(3),'m1',8);T(pnx(4)+52,pny(3)+6,'(4 , 3)','sn');
+  if(st===0){E('circle',{cx:pnx(4),cy:pny(3),r:14,style:'fill:none;stroke:'+v('m2')+';stroke-width:3'});T(pnx(4)+40,pny(3)+30,'z = 5','sn');}
+  if(st===1){
+    L(pnx(3),pny(4),pnx(3.84),pny(2.88),'m2',3);
+    lrDot(pnx(3),pny(4),'m1',8);T(pnx(3)-50,pny(4),'(3 , 4)','sn');
+    E('circle',{cx:pnx(3.84),cy:pny(2.88),r:6,style:'fill:none;stroke:'+v('m2')+';stroke-width:3'});
+    T(pnx(3.42)+28,pny(3.44)-4,'1.4','sn');T(pnx(3.84)+44,pny(2.88)+30,'z = 4.8','sn');
+  }
+}
+function pcaTable(){
+  function grid(x0,y0,cols,head){
+    var w=60,h=26;
+    for(var r=0;r<4;r++){for(var c=0;c<cols+1;c++){
+      var hd=r===0||c===0;
+      E('rect',{x:x0+c*w,y:y0+r*h,width:w,height:h,style:'fill:'+v(hd?'f-hid':'board')+';stroke:'+v('ax')+';stroke-width:1'});
+    }}
+    head.forEach(function(t,k){T(x0+(k+1)*w+w/2,y0+h/2,t,'sn');});
+    ['1','..','M'].forEach(function(t,k){T(x0+w/2,y0+(k+1)*h+h/2,t);});
+  }
+  grid(150,10,6,['1','2','3','…','…','N']);
+  grid(210,180,4,['1','2','…','K']);
+  E('polygon',{points:'300,128 380,128 380,140 400,140 340,170 280,140 300,140',style:'fill:'+v('ink')});
+  T(470,150,'K < N','sn');
+  T(620,23,'N خاصية','sn');T(570,193,'K خاصية','sn');T(85,62,'M مثال','sn');T(140,232,'M مثال','sn');
+}
+function pcaTree(){
+  var B={dr:[340,30,'DR'],li:[170,105,'Linear'],nl:[470,105,'Non-linear'],pca:[170,190,'PCA'],lo:[390,190,'Local'],gl:[560,190,'Global'],lle:[390,268,'LLE'],iso:[510,268,'ISOMAP'],ts:[620,268,'t-SNE']};
+  [['dr','li'],['dr','nl'],['li','pca'],['nl','lo'],['nl','gl'],['lo','lle'],['gl','iso'],['gl','ts']].forEach(function(e){var a=B[e[0]],b=B[e[1]];L(a[0],a[1]+18,b[0],b[1]-18,'ax',1.5);});
+  Object.keys(B).forEach(function(k){var b=B[k],on=k==='pca',w=k==='nl'?110:96;
+    E('rect',{x:b[0]-w/2,y:b[1]-18,width:w,height:36,rx:6,style:'fill:'+v(on?'f-out':'f-bias')+';stroke:'+v(on?'m3':'ax')+';stroke-width:'+(on?3:1.5)});T(b[0],b[1],b[2],'sn');});
+}
+function pcaCurse(){
+  function cx(n){return 80+n*52;}function cy(p){return 250-p*190;}function f(n){return 1.6*n/(1+0.6*n*n);}
+  L(80,250,620,250,'ax');L(80,250,80,30,'ax');
+  var pts=[];for(var n=0;n<=10.01;n+=0.1){pts.push(cx(n).toFixed(1)+','+cy(f(n)).toFixed(1));}
+  E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v('m1')+';stroke-width:3.5;stroke-linecap:round'});
+  L(cx(1.29),250,cx(1.29),cy(1.03),'m2',2,'5 4');
+  T(cx(1.29)+6,264,'العدد الأمثل','sn');
+  T(350,272,'عدد الخصائص');T(130,22,'أداء الاختبار','sn');
+}
+function pca3D(flat){
+  E('polygon',{points:'100,190 330,130 580,170 350,240',opacity:0.6,style:'fill:'+v('f-bias')+';stroke:'+v('ax')+';stroke-width:1.5'});
+  var P=[[200,60,190,'m1'],[300,40,165,'m1'],[420,70,180,'m1'],[250,285,200,'m2'],[470,280,190,'m2']];
+  P.forEach(function(p){
+    if(!flat){L(p[0],p[1],p[0],p[2],'ax',1.5,'5 4');lrDot(p[0],p[1],p[3],8);}
+    else{lrDot(p[0],p[2],p[3],8);}
+  });
+  if(flat){A([330,185],[450,165],true,0,0);A([330,185],[380,225],true,0,0);T(470,152,'u(1)','sn');T(398,236,'u(2)','sn');T(610,60,'z ∈ R²','sn');}
+  else{T(610,60,'x ∈ R³','sn');}
+}
+function pcaLR(){
+  function panel(x0,mode,title){
+    var c=[x0+150,140],s=20;
+    function X(x){return c[0]+x*s;}function Y(y){return c[1]-y*s;}
+    L(x0+10,c[1],x0+290,c[1],'ax');L(c[0],22,c[0],258,'ax');
+    L(X(-6*0.8),Y(-6*0.6),X(6*0.8),Y(6*0.6),'ink',2.5);
+    PPTS.forEach(function(p){
+      var f=mode==='v'?[p[0],0.75*p[0]]:(function(){var s2=p[0]*PU[0]+p[1]*PU[1];return [s2*PU[0],s2*PU[1]];})();
+      L(X(p[0]),Y(p[1]),X(f[0]),Y(f[1]),mode==='v'?'m1':'m4',3);
+      lrDot(X(p[0]),Y(p[1]),'ink',5);
+    });
+    T(c[0],276,title,'sn');var q=PPTS[6];T(X(q[0])+18,Y(q[1])+14,mode==='v'?'d1':'d2','sn');T(x0+275,c[1]+14,mode==='v'?'x':'x1');T(c[0]+16,18,mode==='v'?'y':'x2');
+  }
+  panel(20,'v','الانحدار الخطي');panel(360,'p','تحليل المكونات الرئيسية');
+}
+function pcaFlow(hl){
+  var B=[['بيانات التدريب','x ∈ Rⁿ'],['شغّل PCA','k < n'],['خصائص جديدة','z ∈ Rᵏ'],['درّب النموذج','(z , y)'],['الاختبار','x_test → z_test']];
+  B.forEach(function(b,k){var x=8+k*135,on=hl!==null&&(hl===4?k===4:k<=hl);
+    E('rect',{x:x,y:105,width:122,height:80,rx:6,style:'fill:'+v(on?'f-out':'f-bias')+';stroke:'+v(on?'m3':'ax')+';stroke-width:'+(on?2.5:1.5)});
+    T(x+61,128,b[0],'sn');T(x+61,160,b[1]);
+    if(k<4){A([x+122,145],[x+135,145],false,0,0);}
+  });
+}
+function pcaRoutes(){
+  E('rect',{x:40,y:115,width:170,height:70,rx:6,style:'fill:'+v('f-bias')+';stroke:'+v('ax')+';stroke-width:1.5'});
+  T(125,138,'المشكلة','sn');T(125,164,'overfitting');
+  E('rect',{x:420,y:40,width:200,height:70,rx:6,style:'fill:'+v('f-bad')+';stroke:'+v('m4')+';stroke-width:2.5'});
+  T(520,63,'PCA','sn');T(520,89,'استخدام سيئ');
+  E('rect',{x:420,y:190,width:200,height:70,rx:6,style:'fill:'+v('f-out')+';stroke:'+v('m3')+';stroke-width:2.5'});
+  T(520,213,'Regularization','sn');T(520,239,'الحل الصح');
+  A([210,135],[420,80],false,0,0);A([210,165],[420,222],true,0,0);
+}
+function pcaCode(){lrBars([0.99,0.95,0.8,0.4],['PCA(0.99)','PCA(0.95)','PCA(0.80)','PCA(0.4)'],['99%','95%','80%','40%'],1.1);T(340,288,'نسبة المعلومات المحفوظة من التباين');}
+var S_PCA=[
+{d:pcaTable,cap:'تقليل الأبعاد: نقلل عدد الخصائص، وعدد الأمثلة يبقى نفسه.',math:[['قبل','M × N'],['بعد','M × K'],['الشرط','K < N']],note:'الصفوف هي الأمثلة، والأعمدة هي الخصائص. يعني نطلع بعدد أعمدة أقل يحمل نفس المعلومة تقريباً. هذي رسمة السلايد 4.'},
+{d:pcaTree,cap:'طرق تقليل الأبعاد: خطية وغير خطية.',math:[['الخطية','PCA'],['غير الخطية المحلية','LLE'],['غير الخطية الشاملة','ISOMAP , t-SNE']],note:'المحاضرة كلها عن PCA، وهي من النوع الخطي لأنها تسقط البيانات على خطوط ومستويات مستقيمة. الباقي أسماء للحفظ بس. هذي رسمة السلايد 6.'},
+{d:pcaTable,cap:'ليش نقلل الأبعاد؟ أربع فوائد من السلايد 8.',math:[['نقدر نرسمها','visualization'],['دقة أعلى','accuracy'],['تدريب أسرع','faster'],['مساحة أقل','storage']],note:'ما نقدر نرسم إلا بعدين أو ثلاثة، فالتقليل يخلينا نشوف البيانات. والخصائص المضللة لما تقل تتحسن الدقة. والسلايد 21 يضيف: نعرف أهم الخصائص المرتبطة بهدف معين، مثل أهم الخصائص المرتبطة بالسرطان.'},
+{d:pcaCurse,cap:'لعنة الأبعاد: كثرة الخصائص تضر.',math:[['المشكلة','خصائص أكثر من الأمثلة'],['النتيجة','overfitting']],note:'المنحنى من السلايد 10: الأداء على بيانات الاختبار يطلع مع أول كم خاصية، ثم ينزل كل ما زادت. فيه عدد مثالي للخصائص، وبعده النموذج يحفظ بدل ما يفهم.'},
+{d:function(){pcaPlot({});},cap:'فكرة السلايد 12: خاصيتين تقيسان نفس الشي تقريباً.',math:[['الخاصية الأولى','الطول بالسنتيمتر'],['الخاصية الثانية','الطول بالإنش']],note:'الطول بالسنتيمتر والطول بالإنش نفس المعلومة. عشان كذا النقاط تقريباً على خط واحد، والخاصية الثانية شبه تكرار. نقدر نختصرهم في خاصية وحدة. والنقاط في هالرسمة من عندي.'},
+{d:function(){pcaPlot({line:'pca'});},cap:'نرسم خط يمر وسط النقاط.',math:[],note:'هذا الخط الأخضر في السلايد. الفكرة: بدل ما نحفظ كل نقطة برقمين، نحفظ مكانها على هالخط برقم واحد.'},
+{d:function(){pcaPlot({line:'pca',proj:'perp',dots:true});},cap:'كل نقطة تنزل على الخط بخط عمودي عليه.',math:[['اسم العملية','projection'],['اسم طول الخط البرتقالي','projection error']],note:'هذا اللي يرسمه الدكتور في السلايد 14 بالخطوط الحمراء: كل نقطة زرقاء تنزل عمودياً، والدائرة الصغيرة مكانها الجديد على الخط. وطول الخط العمودي هو الخطأ، يعني المعلومة اللي ضاعت.'},
+{d:function(){pcaPlot({line:'pca',dots:true,strip:'pca'});},cap:'الحين الخط نفسه صار محور جديد اسمه z1.',math:[['قبل','x(i) ∈ R²'],['بعد','z(i) ∈ R¹']],note:'الشريط تحت هو الخط بعد ما عدّلناه أفقي. كل نقطة صار لها رقم واحد: مكانها على الشريط. هذا معنى السلايد 13، والجزء الأخضر يمين السلايد 14 هو نفس الخط بعد ما لفّه الدكتور.'},
+{d:function(){pcaNum(0);},cap:'مثال بالأرقام من عندي: الاتجاه u.',math:[['الاتجاه','u = (0.8 , 0.6)'],['طوله','√(0.64 + 0.36) = 1'],['رقم النقطة الجديد','z = uᵀx = 0.8·x1 + 0.6·x2'],['النقطة (4 , 3)','z = 3.2 + 1.8 = 5']],note:'هذا المثال إضافة مني عشان تشوف الأرقام، مو من السلايدات. النقطة (4 , 3) واقعة على الخط بالضبط، فما ضاع منها شي وخطأها صفر.'},
+{d:function(){pcaNum(1);},cap:'نقطة ثانية بعيدة شوي عن الخط: (3 , 4).',math:[['رقمها الجديد','z = 2.4 + 2.4 = 4.8'],['مكانها على الخط','4.8 × u = (3.84 , 2.88)'],['الخطأ','√( 0.84² + 1.12² ) = 1.4']],note:'كانت النقطة برقمين وصارت برقم واحد. والمسافة 1.4 هي اللي ضاعت. والخوارزمية تدوّر على الاتجاه اللي يخلي مجموع هالمسافات أصغر شي.'},
+{d:function(){pcaPlot({line:'perp',proj:'perp'});},cap:'وش يصير لو اخترنا اتجاه غلط؟',math:[],note:'هذي الرسمة اليسار في السلايد 15: الخط معاكس لاتجاه النقاط، فالخطوط من النقاط للخط طويلة جداً. يعني خطأ كبير وضياع معلومات كثير.'},
+{d:function(){pcaPlot({line:'pca',proj:'perp'});},cap:'الاتجاه الصح: الخطوط العمودية قصيرة.',math:[['الهدف','minimize projection error']],note:'هذي الرسمة اليمين في السلايد 15. المستطيل اللي رسمه الدكتور حول الخط يوضح أن كل النقاط قريبة منه، يعني الشريط ضيق والخطأ صغير.'},
+{d:function(){pcaPlot({line:'pca',strip:'both'});},cap:'السلايد 23: قارن الشريطين تحت.',math:[['الاتجاه الصح','النقاط متفرقة'],['الاتجاه الغلط','النقاط متكدسة']],note:'لما نسقط على الاتجاه الصح، النقاط تبقى متفرقة ونقدر نميزها، مثل الخط الأحمر في السلايد. ولما نسقط على الاتجاه الغلط، تتكدس فوق بعض وتضيع الفروق، مثل الخط البنفسجي والشريط الوردي. هذا التفرّق اسمه التباين، والكود يسميه variance.'},
+{d:function(){pcaPlot({line:'other',proj:'perp'});},cap:'السلايد 17: الدكتور يجرّب خطوط ثانية.',math:[],note:'لكل خط نقيس مجموع الخطوط العمودية ونختار الأقل. الخطين المرقمين واحد واثنين في السلايد محاولات ما تمشي مع النقاط، فخطوطها طويلة. أما علامة الاستفهام مع السهم الأزرق فالسلايد ما يشرحها، وأرجّح أنها تسأل وين يقطع الخط المحور. وفي رسمات السلايدات المرتبة الخط يمر بوسط البيانات.'},
+{d:function(){pcaPlot({line:'pca',u:true});},cap:'الاتجاه نسميه متجه u(1).',math:[['المطلوب','u(1) ∈ Rⁿ'],['الاتجاه المعاكس','−u(1)']],note:'هذا السلايد 24. المتجه يحدد الاتجاه بس، فلو قلبناه للجهة الثانية يعطينا نفس الخط بالضبط. عشان كذا الدكتور كاتب الاثنين جنب بعض.'},
+{d:function(){pca3D(false);},cap:'من ثلاث أبعاد إلى بعدين: نسقط على مستوى.',math:[['عدد المتجهات','k = 2'],['المتجهات','u(1) , u(2)'],['القاعدة العامة','n → k']],note:'نفس الفكرة: بدل خط نلقى مستوى يمر وسط النقاط ونسقط عليه، والمستوى يتحدد بمتجهين. وبشكل عام: من n بعد إلى k بعد نحتاج k متجهات. هذا السلايد 20.'},
+{d:function(){pca3D(true);},cap:'بعد الإسقاط كل نقطة صار لها رقمين.',math:[['قبل','x(i) ∈ R³'],['بعد','z(i) = [ z1 , z2 ]'],['مثال الدكتور','10000 → 1000']],note:'السلايد 19 يوري بيانات ثلاثية مسطحة تقريباً، فنقلها لبعدين ما يضيّع شي يذكر. والرقم المكتوب بخط اليد يعني أن نفس الفكرة تشتغل من عشرة آلاف خاصية إلى ألف.'},
+{d:function(){pcaPlot({line:'pca',proj:'vert'});},cap:'سؤال اختبار متكرر: الفرق بين الانحدار الخطي والخوارزمية. نبدأ بالانحدار.',math:[['يصغّر','المسافة الرأسية d1'],['السبب','نبي نتوقع y من x']],note:'في الانحدار الخطي المحور الرأسي هو الهدف y، فالخطأ هو الفرق في y بس: خط رأسي من النقطة للخط. هذا الحرف d1 في السلايد 26، والخطوط الزرقاء في السلايد 28.'},
+{d:function(){pcaPlot({line:'pca',proj:'perp'});},cap:'وفي هذي الخوارزمية الخطأ هو أقصر مسافة للخط.',math:[['يصغّر','مسافة الإسقاط d2'],['السبب','ما فيه هدف y']],note:'كل الخصائص متساوية، ما فيه وحدة أهم من الثانية، فالمسافة تنقاس عمودية على الخط نفسه. قارن: الخطوط هنا مايلة، وفي الخطوة اللي قبل رأسية. وهي الخطوط الحمراء في السلايد 28.'},
+{d:pcaLR,cap:'الجواب كامل كما ينكتب في الاختبار.',math:[['الانحدار يصغّر','d1 الرأسية'],['PCA تصغّر','d2 العمودية على الخط'],['الانحدار له هدف','يتوقع y'],['PCA بلا هدف','كل الخصائص متساوية'],['هدف الانحدار','التوقع'],['هدف PCA','تقليل الأبعاد']],note:'هذا السؤال جاء في الفاينل السابق وفي قائمة الأسئلة. ارسم الرسمتين جنب بعض واكتب جملة السلايد 27: دالة الهدف اللي نصغّرها مو نفسها.'},
+{d:function(){pcaFlow(3);},cap:'سؤال اختبار: كيف نطبق الخوارزمية في تعلم الآلة؟',math:[['الخطوة الأولى','خذ بيانات التدريب (x , y)'],['الخطوة الثانية','شغّل PCA على x بس'],['الخطوة الثالثة','درّب النموذج على (z , y)']],note:'الخوارزمية تشتغل على x بس، والجواب y ما نلمسه. هذا السؤال جاء في الفاينل السابق، والخطوات من السلايدات 32 و 33.'},
+{d:function(){pcaFlow(4);},cap:'الخطوة الرابعة: بيانات الاختبار تمر بنفس التحويل.',math:[['الاختبار','x_test → z_test'],['ثم','h(z_test)']],note:'نستخدم نفس المتجهات اللي طلعت من بيانات التدريب، وما نعيد الحساب على الاختبار. وقبل كل هذا: جرّب البيانات الأصلية أول، وإذا ما نفعت استخدم البيانات المضغوطة.'},
+{d:pcaRoutes,cap:'استخدام سيئ: تقليل الخصائص عشان نمنع فرط التخصيص.',math:[['البديل الصح','Regularization'],['دالة التكلفة','(1/2m) Σ (h − y)² + (λ/2m) Σ θj²']],note:'ممكن يشتغل، بس مو الطريقة الصح، لأن الخوارزمية ما تعرف الجواب y فممكن ترمي معلومة مهمة. الحل الصح هو التنظيم: الحد الأخير اللي فيه لامدا يعاقب الأوزان الكبيرة. هذا السلايد 30.'}
+];
+
+/* ---------- large-scale learning ---------- */
+function lsData(o){
+  var x0=70,w=130,top=30,h=12,n=20,cols=['f-in','f-hid','f-out','f-bias','f-bad'];
+  for(var r=0;r<n;r++){
+    var f='board';
+    if(o.all){f='f-in';}
+    if(o.split){f=cols[Math.floor(r/4)];}
+    if(o.one!==undefined&&r===o.one){f='f-hid';}
+    E('rect',{x:x0,y:top+r*h,width:w,height:h,style:'fill:'+v(f)+';stroke:'+v(o.one!==undefined&&r===o.one?'m2':'ax')+';stroke-width:'+(o.one!==undefined&&r===o.one?2.5:1)});
+  }
+  T(x0-22,top+n*h/2,'m','sn');
+  if(o.split){for(var k=0;k<5;k++){T(x0+w+20,top+k*4*h+2*h,String(k+1),'sn');}}
+  if(o.shuffle){A([x0-40,top+20],[x0-40,top+n*h-20],false,0,0);T(x0-40,top+n*h+12,'shuffle','sn');}
+  if(o.all){L(x0+w+12,top,x0+w+12,top+n*h,'m1',3);L(x0+w+6,top,x0+w+12,top,'m1',3);L(x0+w+6,top+n*h,x0+w+12,top+n*h,'m1',3);T(x0+w+34,top+n*h/2,'Σ','sn');}
+  if(o.big){T(450,120,'m = 100,000,000','sn');T(450,160,'كل صف مثال تدريب');}
+  var box=o.all?'تحديث واحد بعد كل الصفوف':(o.one!==undefined?'تحديث بعد صف واحد':(o.split?'تحديث بعد كل قطعة':null));
+  if(box){
+    E('rect',{x:400,y:120,width:230,height:60,rx:6,style:'fill:'+v('f-out')+';stroke:'+v('m3')+';stroke-width:2'});
+    T(515,150,box,'sn');
+    var ay=o.one!==undefined?top+o.one*h+h/2:150;
+    A([x0+w+(o.all?50:(o.split?36:4)),ay],[400,150],true,0,0);
+  }
+}
+function lsContour(cx,cy,s,mode,label,count){
+  var g=E('g',{transform:'rotate(-25 '+cx+' '+cy+')'});
+  for(var k=1;k<=5;k++){E('ellipse',{cx:cx,cy:cy,rx:28*k*s,ry:16*k*s,style:'fill:none;stroke:'+v('ax')+';stroke-width:1.2'},g);}
+  var sx=cx-130*s,sy=cy+60*s,amp=mode==='sgd'?16:(mode==='mini'?7:0),pts=[],N=mode==='batch'?7:16;
+  for(var i=0;i<=N;i++){
+    var t=i/N,bx=sx+(cx-sx)*t,by=sy+(cy-sy)*t-Math.sin(Math.PI*t)*20*s;
+    var j=amp*s*(i%2?1:-1)*(0.6+0.4*((i*37)%10)/10)*(1-t*0.8);
+    pts.push([bx+j*0.5,by+j]);
+  }
+  E('polyline',{points:pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' '),style:'fill:none;stroke:'+v('m2')+';stroke-width:2.5;stroke-linejoin:round'});
+  if(mode==='batch'){pts.forEach(function(p){lrDot(p[0],p[1],'m2',4);});}
+  lrDot(cx,cy,'m3',5);lrDot(sx,sy,'ink',5);
+  if(label){T(cx,22,label,'sn');}
+  if(count){T(cx,262,count,'sn');}
+}
+function lsOne(mode){lsContour(400,150,1.6,mode);T(110,240,'البداية','sn');T(400,182,'أقل cost','sn');}
+function lsThree(){
+  lsContour(115,140,0.75,'batch','Batch GD','1000');
+  lsContour(340,140,0.75,'mini','Mini-batch GD','10');
+  lsContour(565,140,0.75,'sgd','SGD','1');
+  T(340,286,'عدد الأمثلة في كل update مع m = 1000');
+}
+function lsBias(){
+  function panel(x0,title,sub,tr,cv){
+    L(x0,250,x0+260,250,'ax');L(x0,250,x0,40,'ax');
+    function px(t){return x0+t*250;}function py(j){return 250-j*190;}
+    [[tr,'m3','J_train'],[cv,'m4','J_cv']].forEach(function(c){var pts=[];for(var t=0.02;t<=1.001;t+=0.02){pts.push(px(t).toFixed(1)+','+py(c[0](t)).toFixed(1));}
+      E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v(c[1])+';stroke-width:3;stroke-linecap:round'});T(px(1)+2,py(c[0](1))+(c[2]==='J_cv'?-14:14),c[2],'sn');});
+    T(x0+130,22,title,'sn');T(x0+130,270,'m');T(x0+130,290,sub);
+  }
+  panel(40,'High variance','البيانات الزيادة تفيد',function(t){return 0.15+0.35*(1-Math.exp(-3*t));},function(t){return 0.95-0.4*(1-Math.exp(-3*t));});
+  panel(370,'High bias','البيانات الزيادة ما تفيد',function(t){return 0.6+0.2*(1-Math.exp(-3*t));},function(t){return 1.0-0.15*(1-Math.exp(-3*t));});
+}
+function lsOnline(){
+  for(var k=0;k<4;k++){var x=60+k*70;lrDot(x,150,'m1',16);T(x,118,'(x , y)');}
+  T(165,200,'مستخدمين يوصلون','sn');
+  A([300,150],[380,150],true,0,0);
+  E('rect',{x:380,y:115,width:150,height:70,rx:6,style:'fill:'+v('f-out')+';stroke:'+v('m3')+';stroke-width:2'});
+  T(455,140,'update θ','sn');T(455,165,'بالمثال الحالي');
+  A([530,150],[600,150],false,0,0);T(630,150,'يُرمى','sn');
+  E('path',{d:'M 455 185 C 455 260, 260 260, 250 180',style:'fill:none;stroke:'+v('ax')+';stroke-width:1.5;stroke-dasharray:5 4'});
+  T(350,262,'Repeat forever','sn');
+}
+function lsMR(st){
+  var lab=['1 → 100','101 → 200','201 → 300','301 → 400'];
+  for(var k=0;k<4;k++){
+    var y=35+k*58;
+    E('rect',{x:30,y:y,width:140,height:52,rx:4,style:'fill:'+v('f-in')+';stroke:'+v('ax')+';stroke-width:1.2'});
+    T(100,y+26,lab[k],'sn');
+    A([170,y+26],[270,y+26],st>=0,0,0);
+    E('rect',{x:270,y:y+4,width:150,height:44,rx:6,style:'fill:'+v('f-bias')+';stroke:'+v('ax')+';stroke-width:1.5'});
+    T(345,y+26,st>=1?'temp('+(k+1)+')':'Machine '+(k+1),'sn');
+    if(st>=2){A([420,y+26],[500,150],true,0,0);}
+  }
+  T(100,22,'Training set','sn');
+  if(st>=2){E('rect',{x:490,y:100,width:180,height:100,rx:6,style:'fill:'+v('f-out')+';stroke:'+v('m3')+';stroke-width:2.5'});T(580,125,'Combine','sn');T(580,153,'θ := θ − α·(1/400)');T(580,177,'× Σ temp');}
+}
+function lsCores(){
+  E('rect',{x:240,y:28,width:220,height:256,rx:10,style:'fill:none;stroke:'+v('ink')+';stroke-width:2;stroke-dasharray:7 5'});
+  T(350,14,'جهاز واحد','sn');
+  for(var k=0;k<4;k++){
+    var y=35+k*58;
+    E('rect',{x:30,y:y,width:140,height:52,rx:4,style:'fill:'+v('f-in')+';stroke:'+v('ax')+';stroke-width:1.2'});
+    A([170,y+26],[280,y+26],true,0,0);
+    E('rect',{x:280,y:y+6,width:140,height:40,rx:6,style:'fill:'+v('f-hid')+';stroke:'+v('m2')+';stroke-width:1.5'});
+    T(350,y+26,'Core '+(k+1),'sn');
+    A([420,y+26],[510,150],false,0,0);
+  }
+  E('rect',{x:510,y:115,width:150,height:70,rx:6,style:'fill:'+v('f-out')+';stroke:'+v('m3')+';stroke-width:2.5'});T(585,150,'Combine results','sn');
+}
+var S_LS=[
+{d:function(){lsData({big:true});},cap:'التعلم من بيانات ضخمة [[Learning with large datasets]]: عدد الأمثلة ممكن يوصل مية مليون.',math:[['عدد الأمثلة','m = 100,000,000']],note:'كل صف في الرسمة مثال تدريب. المشكلة إن النزول التدريجي العادي يمر على كل الصفوف عشان يسوي خطوة وحدة بس.'},
+{d:lsBias,cap:'متى تفيدنا البيانات الكثيرة؟',math:[['عند high variance','زيادة البيانات تفيد'],['عند high bias','زيادة البيانات ما تفيد']],note:'لما النموذج يحفظ بيانات التدريب ويغلط في الجديدة، وهذا التباين العالي، البيانات الزيادة تقرّب المنحنيين من بعض. أما لو النموذج بسيط زيادة، وهذا الانحياز العالي، المنحنيين يثبتون فوق مهما زدت. الرسمة توضيحية من عندي، والسلايد 3 كتبها كلام بس.'},
+{d:function(){lsData({all:true});},cap:'النزول التدريجي العادي اسمه [[Batch Gradient Descent]]: كل خطوة تجمع على كل الأمثلة.',math:[['التحديث','θj := θj − α (1/m) Σ (h(x(i)) − y(i)) xj(i)'],['الجمع من','i = 1 → m']],note:'الجزء المدوّر بالأخضر في السلايد 5 هو الجمع. مع مية مليون مثال، كل خطوة وحدة تحتاج مية مليون حساب. عشان كذا الدكتور كتب 100M جنب كل نقطة على المنحنى.'},
+{d:function(){lsOne('batch');},cap:'رسمة [[contour]]: كل نقطة على المسار خطوة وحدة.',math:[['كل خطوة','تمر على m مثال'],['المسار','smooth']],note:'رسمات السلايدات 6 إلى 8: الدواير خطوط تساوي التكلفة، والقاع في النص. المسار يمشي بهدوء للقاع، بس كل نقطة كلّفتنا مرور كامل على البيانات، فالوصول بطيء.'},
+{d:function(){lsData({one:5});},cap:'الفكرة الجديدة [[Stochastic Gradient Descent]]: كل خطوة تستخدم مثال واحد بس.',math:[['تكلفة المثال الواحد','J(θ) = ½ (h(x(i)) − y(i))²'],['الاسم المختصر','SGD']],note:'بدل ما ننتظر الجمع على كل البيانات، نعدّل الأوزان بعد كل مثال. يعني مع مية مليون مثال نسوي مية مليون خطوة صغيرة بدل خطوة وحدة كبيرة.'},
+{d:function(){lsData({one:5,shuffle:true});},cap:'الخوارزمية من السلايد 10.',math:[['أولاً','Randomly shuffle the dataset'],['ثم كرر','for i = 1 … m'],['حدّث','θj := θj − α (h(x(i)) − y(i)) xj(i)']],note:'نخلط البيانات أول عشان ترتيبها ما يأثر. بعدها نمر على الأمثلة واحد واحد، وكل مثال يحرك الأوزان شوي. ولاحظ: ما فيه جمع ولا قسمة على m.'},
+{d:function(){lsOne('sgd');},cap:'مسار [[SGD]] متعرج، بس يوصل بوقت أقل بكثير.',math:[['المسار','noisy'],['وقت التدريب','shorter training time']],note:'لأن كل خطوة مبنية على مثال واحد، اتجاهها مو دقيق تماماً فيتعرج. والسلايد 9 يقول: شكل المسار ما يهم، المهم نوصل للقاع بوقت أقل.'},
+{d:lsThree,cap:'السلايد 11: الأنواع الثلاثة لما m تساوي 1000.',math:[['Batch GD','1000'],['Mini-batch GD','10'],['SGD','1']],note:'الرقم هو عدد الأمثلة اللي تدخل في كل خطوة تحديث. والنوع الأوسط حل وسط بين الاثنين.'},
+{d:function(){lsData({split:true});},cap:'[[Mini-batch Gradient Descent]]: نقسم البيانات قطع صغيرة.',math:[['حجم القطعة','b'],['في رسمة السلايد 14','b = 4']],note:'كل قطعة ملونة فيها أربعة صفوف، وبعد كل قطعة نسوي تحديث واحد. والدكتور رسم المية مليون صف وكأنها ما تنحمل في الذاكرة مرة وحدة، فنشتغل قطعة قطعة.'},
+{d:function(){lsData({split:true});},cap:'مثال السلايد 15: حجم القطعة عشرة، وعدد الأمثلة ألف.',math:[['بدايات القطع','i = 1 , 11 , 21 , … , 991'],['الميل لكل قطعة','(1/10) Σ (h(x(k)) − y(k)) xj(k)'],['الجمع من','k = i → i + 9'],['عدد التحديثات','1000 ÷ 10 = 100']],note:'كل قطعة عشرة أمثلة، من i إلى i زائد تسعة، ونقسم على عشرة بدل m. وعدد التحديثات في المرور الواحد مية، وهذا الحساب من عندي بأرقام السلايد.'},
+{d:lsThree,cap:'المقارنة كاملة في مرور واحد على البيانات.',math:[['Batch GD','m examples → 1 update'],['Mini-batch GD','b examples → m/b updates'],['SGD','1 example → m updates']],note:'الأول دقيق وبطيء، والأخير سريع ومتعرج، والوسط يجمع الميزتين. والثلاثة نفس معادلة التحديث، الفرق الوحيد عدد الأمثلة داخل الجمع.'},
+{d:lsOnline,cap:'[[Online learning]]: البيانات ما تكون جاهزة، توصل مستخدم ورا مستخدم.',math:[['المثال','موقع شحن'],['لو اشترى المستخدم','y = 1'],['لو ما اشترى','y = 0'],['المطلوب','p(y = 1 | x ; θ)']],note:'الخصائص x فيها معلومات المستخدم والمكان والسعر. ونتعلم احتمال الشراء بالانحدار اللوجستي عشان نختار أفضل سعر.'},
+{d:lsOnline,cap:'الخوارزمية: كرر للأبد.',math:[['كرر','Repeat forever'],['خذ','(x , y) of the current user'],['حدّث','θj := θj − α (h(x) − y) xj']],note:'لاحظ إن الدكتور شطب (x(i) , y(i)): ما فيه رقم مثال ولا بيانات مخزنة. نستخدم المثال مرة وحدة ونرميه. والميزة: النموذج يتأقلم لو تغيّرت رغبات المستخدمين.'},
+{d:function(){lsMR(0);},cap:'[[Map-reduce]]: نقسم الجمع على عدة أجهزة.',math:[['المثال','m = 400'],['عدد الأجهزة','4'],['كل جهاز','100']],note:'هذا نزول تدريجي دفعي عادي، بس بدل ما جهاز واحد يجمع الأربعمية، كل جهاز يجمع مية بنفس الوقت. والسلايد 19 يرسم البيانات مقسومة قطع S1 إلى S5 بنفس الفكرة.'},
+{d:function(){lsMR(1);},cap:'كل جهاز يحسب مجموعه الجزئي [[temp]].',math:[['Machine 1','temp(1) = Σ i=1→100'],['Machine 2','temp(2) = Σ i=101→200'],['Machine 3','temp(3) = Σ i=201→300'],['Machine 4','temp(4) = Σ i=301→400']],note:'كل temp هو نفس الجمع (h(x) − y)·xj بس على أمثلة جهازه. وفي السلايد 20 سطر الجهاز الأول مكتوب غلط بأرقام الجهاز الثاني، والصح في السلايد 21: من 1 إلى 100.'},
+{d:function(){lsMR(2);},cap:'ثم نجمع النتائج في جهاز مركزي ونسوي تحديث واحد.',math:[['Combine','θj := θj − α (1/400) (temp(1) + temp(2) + temp(3) + temp(4))']],note:'النتيجة نفس النزول التدريجي الدفعي بالضبط، بس أسرع لأن الجمع انقسم على أربعة. وهذا سؤال جاء في الفاينل السابق: [[Draw MapReduce to make training faster]]. ارسم هالرسمة: البيانات، ثم الأجهزة، ثم Combine.'},
+{d:lsCores,cap:'نفس الفكرة داخل جهاز واحد: [[Multi-core machines]].',math:[['بدل الأجهزة','Cores'],['الباقي','نفس Map-reduce']],note:'نقسم البيانات على أنوية المعالج بدل أجهزة منفصلة. كل نواة تحسب جزء، ثم نجمع النتائج.'},
+{d:lsThree,cap:'الخلاصة: متى أستخدم أيش؟',math:[['بيانات ضخمة وجهاز واحد','SGD / Mini-batch'],['بيانات توصل باستمرار','Online learning'],['أجهزة كثيرة أو أنوية','Map-reduce']],note:'كلها تحل نفس المشكلة: الجمع على m كبير بطيء. ثلاث طرق تقلل الأمثلة في كل خطوة، وطريقة رابعة توزّع الجمع على أجهزة.'}
+];
+
+/* ---------- naive bayes ---------- */
+var NBD=[['Sunny','Hot','High','Weak','No'],['Sunny','Hot','High','Strong','No'],['Overcast','Hot','High','Weak','Yes'],['Rain','Mild','High','Weak','Yes'],['Rain','Cool','Normal','Weak','Yes'],['Rain','Cool','Normal','Strong','No'],['Overcast','Cool','Normal','Strong','Yes'],['Sunny','Mild','High','Weak','No'],['Sunny','Cool','Normal','Weak','Yes'],['Rain','Mild','Normal','Weak','Yes'],['Sunny','Mild','Normal','Strong','Yes'],['Overcast','Mild','High','Strong','Yes'],['Overcast','Hot','Normal','Weak','Yes'],['Rain','Mild','High','Strong','No']];
+var NBF=[['Outlook',['Sunny','Overcast','Rain']],['Temperature',['Hot','Mild','Cool']],['Humidity',['High','Normal']],['Wind',['Weak','Strong']]],NBT=['Sunny','Hot','Normal','Weak'];
+function nbTable(o){
+  var X=[40,130,240,350,450,560],H=['Day','Outlook','Temperature','Humidity','Wind','PlayTennis'];
+  (o.cols||[]).forEach(function(c){E('rect',{x:X[c]-52,y:8,width:104,height:276,rx:4,style:'fill:'+v('f-in')});});
+  if(o.play){E('rect',{x:X[5]-56,y:8,width:112,height:276,rx:4,style:'fill:'+v('f-out')});}
+  H.forEach(function(h,k){T(X[k],20,h,'sn');});
+  L(10,30,620,30,'ax',1.5);
+  NBD.forEach(function(r,i){var y=42+i*17.5;T(X[0],y,'D'+(i+1),'sx');r.forEach(function(c,k){T(X[k+1],y,c,'sx');});});
+  L(90,8,90,284,'ax',1);L(505,8,505,284,'ax',1);
+  if(o.play){T(650,120,'Yes = 9','sn');T(650,150,'No = 5','sn');}
+}
+function nbCoin(){
+  [[200,'H'],[400,'H']].forEach(function(c){E('circle',{cx:c[0],cy:140,r:50,style:'fill:'+v('f-hid')+';stroke:'+v('m2')+';stroke-width:2.5'});T(c[0],140,c[1],'sn');T(c[0],215,'½','sn');});
+  T(300,140,'×','sn');T(560,140,'= ¼','sn');T(300,265,'رمية أولى ورمية ثانية مستقلتين');
+}
+function nbBox(x,y,w,h,txt,sub,f){E('rect',{x:x,y:y,width:w,height:h,rx:6,style:'fill:'+v(f||'f-bias')+';stroke:'+v('ax')+';stroke-width:1.5'});T(x+w/2,y+h/2,txt,'sn');if(sub){T(x+w/2,y+h+15,sub);}}
+function nbFormula(st){
+  var wide=st>=2,w1=wide?270:150,dw=wide?230:140,dx=435-dw/2;
+  nbBox(20,120,150,56,st===0?'P(B | A)':'P(y | X)',null,'f-out');
+  T(195,148,st===3?'∝':'=','sn');
+  nbBox(225,45,w1,50,st===0?'P(B)':(wide?'P(x1|y) × … × P(xn|y)':'P(X | y)'),st===0?null:'conditional probability','f-in');
+  nbBox(245+w1,45,st===0?150:110,50,st===0?'P(A | B)':'P(y)',st===0?null:'class probability','f-hid');
+  L(220,140,650,140,'ink',2.5);
+  nbBox(dx,165,dw,50,st===0?'P(A)':(wide?'P(x1) × … × P(xn)':'P(X)'),st===0?null:'evidence');
+  if(st===3){L(dx-10,215,dx+dw+10,165,'m4',4);T(340,270,'y = argmax  P(y) · ∏ P(xi | y)','sn');}
+}
+function nbCount(f){
+  var name=NBF[f][0],vals=NBF[f][1],X=[110,250,340,450,560],top=60,rh=40;
+  T(340,22,'x'+(f+1)+' : '+name,'sn');
+  ['','Yes','No','P(yes)','P(no)'].forEach(function(h,k){T(X[k],top-14,h,'sn');});
+  L(40,top,630,top,'ax',1.5);
+  vals.concat(['Total']).forEach(function(val,i){
+    var y=top+i*rh,yes=0,no=0;
+    NBD.forEach(function(r){if(val==='Total'||r[f]===val){if(r[4]==='Yes'){yes++;}else{no++;}}});
+    if(val===NBT[f]){E('rect',{x:40,y:y+2,width:590,height:rh-4,rx:5,style:'fill:'+v('f-out')});}
+    T(X[0],y+rh/2,val==='Rain'?'Rain (Rainy)':val,'sn');T(X[1],y+rh/2,String(yes));T(X[2],y+rh/2,String(no));
+    T(X[3],y+rh/2,val==='Total'?'100%':yes+'/9','sn');T(X[4],y+rh/2,val==='Total'?'100%':no+'/5','sn');
+    L(40,y+rh,630,y+rh,'line',1);
+  });
+}
+function nbToday(st){
+  if(st==='norm'){lrBars([0.67,0.33],['Yes','No'],['0.67','0.33'],0.8,0);T(340,290,'normalization');return;}
+  var yes=st==='yes',V=yes?['2/9','2/9','6/9','6/9','9/14']:['3/5','2/5','1/5','2/5','5/14'],Lb=['Sunny','Hot','Normal','Weak',yes?'P(Yes)':'P(No)'];
+  V.forEach(function(t,k){var x=15+k*112;nbBox(x,110,84,56,t,Lb[k],k===4?'f-hid':'f-in');if(k<4){T(x+98,138,'×','sn');}});
+  T(585,138,'=','sn');T(635,138,yes?'0.0141':'0.0068','sn');
+  T(340,40,yes?'P(Yes | today) ∝':'P(No | today) ∝','sn');
+}
+var S_NB=[
+{d:function(){nbTable({xy:true});},cap:'بيانات [[PlayTennis]]: هل نلعب تنس اليوم؟',math:[['الخصائص','x1 , x2 , x3 , x4'],['الجواب','y = PlayTennis'],['المتجه','X = (x1 , … , xn)']],note:'أربع خصائص: الجو والحرارة والرطوبة والرياح، والجواب نعم أو لا. وفي السلايد 12 مكتوب إن أول صف هو (Rainy, Hot, High, False)، والصح من الجدول (Sunny, Hot, High, Weak). وكلمة False هناك معناها ما فيه رياح قوية، يعني Weak.'},
+{d:nbCoin,cap:'قبل الخوارزمية: الأحداث المستقلة.',math:[['القاعدة','P(A , B) = P(A) × P(B)'],['مثال العملة','½ × ½ = ¼']],note:'حدثين مستقلين يعني واحد ما يأثر على الثاني، مثل رميتين لعملة. احتمال صورتين ورا بعض هو حاصل ضرب الاحتمالين. هذا السلايد 4.'},
+{d:function(){nbFormula(0);},cap:'معادلة [[Bayes theorem]] من السلايد 5.',math:[['المعادلة','P(B | A) = P(B) × P(A | B) ÷ P(A)']],note:'تقلب الشرط: تعرف احتمال A بشرط B، وتبي احتمال B بشرط A. والخط العمودي معناه بشرط.'},
+{d:function(){nbFormula(1);},cap:'نفس المعادلة على بياناتنا.',math:[['المعادلة','P(y | X) = P(X | y) × P(y) ÷ P(X)'],['y','Yes / No'],['X','خصائص اليوم']],note:'نبي احتمال الجواب بشرط خصائص اليوم. والمعادلة تقول: احسبه من عكسه، يعني من احتمال هالخصائص بشرط الجواب، وهذا نقدر نعدّه من الجدول.'},
+{d:function(){nbTable({cols:[1,2,3,4]});},cap:'الافتراض الأول، وهو سبب كلمة [[Naive]]: الخصائص مستقلة.',math:[['الافتراض الأول','Assumption #1: independent features'],['مثال','Hot ما لها علاقة بالرطوبة']],note:'نفترض إن كون الحرارة حارة ما له دخل بالرطوبة، وإن الجو الممطر ما يأثر على الرياح. في الواقع هذا غالباً غلط، عشان كذا اسمها ساذجة، لكنها تشتغل زين عملياً.'},
+{d:function(){nbTable({cols:[1,2,3,4]});},cap:'الافتراض الثاني: كل الخصائص مهمة وبنفس الدرجة.',math:[['الافتراض الثاني','Assumption #2: contributing equally']],note:'ما فيه خاصية بدون فايدة. مثلاً الحرارة والرطوبة لحالهم ما يكفون للتوقع الدقيق. والسلايد 11 يقول: الافتراضين مو صحيحين عادة في الواقع، بس النتائج غالباً ممتازة.'},
+{d:function(){nbFormula(2);},cap:'نطبق الاستقلال: نفك P(X | y) إلى حاصل ضرب.',math:[['قبل','P(X | y)'],['بعد','P(x1 | y) × P(x2 | y) × … × P(xn | y)'],['والمقام','P(x1) × P(x2) × … × P(xn)']],note:'لأن الخصائص مستقلة، احتمالها مع بعض هو حاصل ضرب احتمالاتها، نفس قاعدة العملة. وهذا معنى عبارة split evidence في السلايد 13.'},
+{d:function(){nbFormula(3);},cap:'نحذف المقام، ونختار الجواب الأكبر.',math:[['المقام','ثابت لكل الأجوبة'],['يتناسب مع','P(y) × ∏ P(xi | y)'],['القرار','y = argmax P(y) × ∏ P(xi | y)']],note:'المقام نفسه لنعم ولا، فما يغيّر مين الأكبر، فنحذفه. والرمز ∏ يعني حاصل ضرب، مثل Σ للجمع. واحفظ الاسمين من السلايد 15: P(y) اسمه class probability، و P(xi | y) اسمه conditional probability.'},
+{d:function(){nbTable({play:true});},cap:'نبدأ نعدّ: احتمال كل جواب.',math:[['P(Yes)','9 ÷ 14'],['P(No)','5 ÷ 14']],note:'من أربعة عشر يوم، لعبنا تسعة وما لعبنا خمسة. هذي أسهل خطوة: عدّ عمود الجواب بس.'},
+{d:function(){nbCount(0);},cap:'الخاصية الأولى: الجو Outlook.',math:[['P(Sunny | Yes)','2 ÷ 9'],['P(Sunny | No)','3 ÷ 5'],['P(Overcast | No)','0 ÷ 5']],note:'المقام هو عدد أيام الجواب نفسه، مو أربعة عشر. يعني من التسعة أيام اللي لعبنا فيها، يومين كان الجو مشمس. وانتبه: صفر على خمسة يصفّر حاصل الضرب كله، والسلايدات ما تعالج هالمشكلة.'},
+{d:function(){nbCount(1);},cap:'الخاصية الثانية: الحرارة Temperature.',math:[['P(Hot | Yes)','2 ÷ 9'],['P(Hot | No)','2 ÷ 5']],note:'نفس الطريقة: عدّ الأيام الحارة بين أيام نعم، ثم بين أيام لا.'},
+{d:function(){nbCount(2);},cap:'الخاصية الثالثة: الرطوبة Humidity.',math:[['P(Normal | Yes)','6 ÷ 9'],['P(Normal | No)','1 ÷ 5']],note:'كل عمود احتمالات مجموعه مية بالمية، لأنه يوزع أيام نفس الجواب على القيم.'},
+{d:function(){nbCount(3);},cap:'الخاصية الرابعة: الرياح Wind.',math:[['P(Weak | Yes)','6 ÷ 9'],['P(Weak | No)','2 ÷ 5']],note:'السلايد 18 كتب القيم False و True بدل Weak و Strong. والأرقام نفسها: الرياح الضعيفة ستة مع نعم واثنين مع لا.'},
+{d:function(){nbToday('yes');},cap:'اليوم: Sunny و Hot و Normal وبدون رياح. نحسب نعم.',math:[['الضرب','2/9 × 2/9 × 6/9 × 6/9 × 9/14'],['الناتج','≈ 0.0141']],note:'نأخذ من كل جدول الخانة اللي تطابق اليوم في عمود نعم، ونضربها في احتمال نعم. وبدون رياح معناها Weak.'},
+{d:function(){nbToday('no');},cap:'ونفس الشي للجواب لا.',math:[['الضرب','3/5 × 2/5 × 1/5 × 2/5 × 5/14'],['الناتج','≈ 0.0068']],note:'نفس الخانات بس من عمود لا.'},
+{d:function(){nbToday('norm');},cap:'نقارن، ونحوّلهم لاحتمالات مجموعها واحد.',math:[['P(Yes | today)','0.0141 ÷ (0.0141 + 0.0068) = 0.67'],['P(No | today)','0.0068 ÷ (0.0141 + 0.0068) = 0.33'],['القرار','Yes']],note:'القسمة على المجموع اسمها normalization في السلايد 21. وحتى بدونها الجواب واضح لأن 0.0141 أكبر. وفي السلايد مكتوب golf بدل tennis، وهي غلطة كتابية.'},
+{d:function(){nbTable({});},cap:'سؤال اختبار: استخدم الخوارزمية للحل. الخطوات بالترتيب:',math:[['أولاً','P(Yes) , P(No)'],['ثانياً','frequency table لكل خاصية'],['ثالثاً','اضرب خانات اليوم لكل جواب'],['رابعاً','argmax']],note:'هذا السؤال جاء في الفاينل السابق بنص: [[Use Naive Bayes to solve]]. والسلايدات المكتوب عليها optional ما دخلتها في السبورة.'}
+];
+
+/* ---------- terms ---------- */
+var ARC='\\u0600-\\u06FF',TRX={};
+function rxFor(t){if(!TRX[t]){var al=t.indexOf('ال')===0,e=t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');TRX[t]=new RegExp('(^|[^'+ARC+'])([وفبلك]?'+(al?'':'(?:ال)?')+e+')(?!['+ARC+'])');}return TRX[t];}
+var TCOMMON=[['النزول التدريجي','Gradient Descent'],['معدل التعلم','learning rate'],['دالة التكلفة','cost function'],['الانحياز','bias'],['الأوزان','weights'],['الوزن','weight'],['التكلفة','cost'],['الخسارة','loss'],['السيغمويد','sigmoid'],['الخصائص','features'],['الخاصية','feature'],['الفئة الموجبة','positive class'],['الفئة السالبة','negative class'],['الانحدار الخطي','linear regression'],['الانحدار اللوجستي','logistic regression'],['فرط التخصيص','overfitting'],['التنظيم','regularization'],['المتوسط','mean'],['حد القرار','decision boundary'],['مصفوفة الالتباس','confusion matrix'],['نسبة الصح','accuracy'],['التباين','variance'],['دورة','iteration'],['التدريب','training'],['التوقع','prediction'],['الأمثلة','examples']];
+var TMAPS={
+gd:[['الميل','gradient'],['معادلة الخط','hypothesis'],['تخمين','initialization'],['الأخطاء','errors'],['الخطأ','error']],
+lr:[['الميل','gradient'],['القرار','decision rule'],['الآلة','model'],['النزول الدفعي','Batch Gradient Descent'],['سوفت ماكس','Softmax'],['واحد ضد الباقي','One-vs-Rest'],['الدرجات','logits'],['التصنيف','classification'],['الانحدار','regression'],['الاحتمال','probability']],
+nn:[['العصبون','neuron'],['العصبونات','neurons'],['الشبكة العصبية','neural network'],['المخفية','hidden'],['التفعيل','activation'],['الانتشار الأمامي','forward propagation'],['المدخلات','inputs'],['المخرج','output'],['الطبقة','layer'],['الطبقات','layers']],
+km:[['المراكز','centroids'],['تصنيف','label'],['نوقف','convergence'],['المركز','centroid'],['المجموعات','clusters'],['المجموعة','cluster'],['خطوة التوزيع','cluster assignment step'],['خطوة التحريك','move centroid step'],['طريقة الكوع','Elbow method'],['الإقليدية','Euclidean'],['مانهاتن','Manhattan'],['مينكوفسكي','Minkowski'],['شاذة','outlier'],['التعلم غير الموجّه','unsupervised learning'],['التعلم الموجّه','supervised learning'],['البداية العشوائية','random initialization']],
+ls:[['الميل','gradient'],['النزول التدريجي الدفعي','Batch Gradient Descent'],['التباين العالي','high variance'],['الانحياز العالي','high bias'],['القطعة','mini-batch'],['أنوية المعالج','cores'],['حجم القطعة','batch size b']],
+svm:[['المتجهات الداعمة','support vectors'],['خطوط كثيرة','separating hyperplanes'],['النقاط الداعمة','support vectors'],['الشارع','margin'],['الهامش الصلب','hard margin'],['شرط الهامش','margin condition'],['النورم','norm'],['الكيرنل','kernel'],['الغاوسي','Gaussian RBF'],['كثير الحدود','polynomial'],['هندسة الخصائص','feature engineering'],['الحساسية','sensitivity'],['النوعية','specificity'],['الدقة الإيجابية','precision'],['الخط الأوسط','H0']],
+pca:[['تقليل الأبعاد','dimensionality reduction'],['لعنة الأبعاد','curse of dimensionality'],['الإسقاط','projection'],['المكونات','components'],['المكون','component'],['ضغط البيانات','data compression'],['الاتجاه','direction']],
+nb:[['الأحداث المستقلة','independent events'],['مستقلة','independent'],['حاصل ضرب','product'],['ساذجة','naive'],['احتمال','probability'],['الاستقلال','independence']]
+};
+function annotate(strs,key){
+  var map=(TMAPS[key]||[]).concat(TCOMMON).sort(function(a,b){return b[0].length-a[0].length;});
+  var out=strs.slice(),store=[],all=strs.join(' ').toLowerCase();
+  map.forEach(function(m){
+    if(all.indexOf(m[1].toLowerCase())>=0){return;}
+    var rx=rxFor(m[0]);
+    for(var k=0;k<out.length;k++){var mm=rx.exec(out[k]);if(mm){var at=mm.index+mm[1].length;store.push([mm[2],m[1]]);out[k]=out[k].slice(0,at)+'\u0001'+(store.length-1)+'\u0002'+out[k].slice(at+mm[2].length);all+=' '+m[1].toLowerCase();break;}}
+  });
+  return {out:out,store:store};
+}
+function rich(el,str,store){
+  while(el.firstChild){el.removeChild(el.firstChild);}
+  str.split(/(\u0001\d+\u0002|\[\[[^\]]+\]\])/).forEach(function(p){
+    if(!p){return;}
+    var t=null;
+    if(p.charAt(0)==='\u0001'){var s=store[parseInt(p.slice(1),10)];el.appendChild(document.createTextNode(s[0]+' '));t=s[1];}
+    else if(p.indexOf('[[')===0){t=p.slice(2,-2);}
+    if(t!==null){var sp=document.createElement('span');sp.className='term';sp.dir='ltr';sp.textContent=t;el.appendChild(sp);}
+    else{el.appendChild(document.createTextNode(p));}
+  });
+}
+
+/* ---------- shared helpers v6 ---------- */
+function gBox(x,y,w,h,t,sub,f,s,thick){
+  E('rect',{x:x,y:y,width:w,height:h,rx:6,style:'fill:'+v(f||'f-bias')+';stroke:'+v(s||'ax')+';stroke-width:'+(thick||1.5)});
+  if(sub){T(x+w/2,y+h/2-11,t,'sn');T(x+w/2,y+h/2+13,sub,'sx');}else{T(x+w/2,y+h/2,t,'sn');}
+}
+function gGrid(items,cols,hl,num){
+  var rows=Math.ceil(items.length/cols),gap=16,w=(640-(cols-1)*gap)/cols,h=rows>2?62:72,top=(300-rows*h-(rows-1)*gap)/2;
+  items.forEach(function(it,k){
+    var r=Math.floor(k/cols),c=k%cols,x=20+c*(w+gap),y=top+r*(h+gap),on=hl&&hl.indexOf(k)>=0;
+    gBox(x,y,w,h,it[0],it[1],on?'f-out':'f-bias',on?'m3':'ax',on?3:1.5);
+    if(num){E('circle',{cx:x+w-14,cy:y+14,r:10,style:'fill:'+v(on?'m3':'ax')});T(x+w-14,y+14,String(k+1),'sx');}
+  });
+}
+function gAxes(x0,y0,w,h,xl,yl){L(x0,y0+h,x0+w,y0+h,'ax');L(x0,y0+h,x0,y0,'ax');if(xl){T(x0+w/2,y0+h+18,xl);}if(yl){T(x0+4,y0-8,yl,'sx');}}
+function gPlot(x0,y0,w,h,fn,a,b,lo,hi,c,dash){
+  var pts=[];for(var i=0;i<=80;i++){var t=a+(b-a)*i/80,val=fn(t);if(val<lo||val>hi){continue;}pts.push((x0+(t-a)/(b-a)*w).toFixed(1)+','+(y0+h-(val-lo)/(hi-lo)*h).toFixed(1));}
+  E('polyline',{points:pts.join(' '),style:'fill:none;stroke:'+v(c||'m1')+';stroke-width:3;stroke-linecap:round'+(dash?';stroke-dasharray:'+dash:'')});
+}
+function gBalls(cx,cy,r,red,black,label,hl){
+  E('circle',{cx:cx,cy:cy,r:r,style:'fill:'+v(hl?'f-out':'board')+';stroke:'+v(hl?'m3':'ink')+';stroke-width:'+(hl?2.5:1.5)});
+  var all=[];for(var i=0;i<red;i++){all.push('m4');}for(var j=0;j<black;j++){all.push('ink');}
+  var n=all.length,cols=Math.ceil(Math.sqrt(n)),sp=Math.min(16,(r*1.3)/Math.max(cols,1));
+  all.forEach(function(c,k){var rr=Math.floor(k/cols),cc=k%cols,rows=Math.ceil(n/cols);lrDot(cx+(cc-(cols-1)/2)*sp,cy+(rr-(rows-1)/2)*sp,c,5);});
+  if(label){T(cx,cy+r+14,label,'sn');}
+}
+function gTree(N,Ed,hl){
+  Ed.forEach(function(e){var a=N[e[0]],b=N[e[1]];L(a[0],a[1]+14,b[0],b[1]-14,'ax',1.5);if(e[2]){T((a[0]+b[0])/2+(b[0]<a[0]?-16:16),(a[1]+b[1])/2,e[2],'sx');}});
+  Object.keys(N).forEach(function(k){var n=N[k],w=n[3]||90,on=hl&&hl.indexOf(k)>=0,leaf=n[4];
+    E('rect',{x:n[0]-w/2,y:n[1]-14,width:w,height:28,rx:leaf?14:5,style:'fill:'+v(on?'f-out':(leaf?'f-hid':'f-in'))+';stroke:'+v(on?'m3':'ax')+';stroke-width:'+(on?3:1.2)});T(n[0],n[1],n[2],'sx');});
+}
+function gScatter(x0,y0,s,pts,c){pts.forEach(function(p){lrDot(x0+p[0]*s,y0-p[1]*s,c||'m1',6);});}
+
+/* ---------- chapter 1 ---------- */
+var PH=[['تعريف المشكلة','Define the problem'],['جمع البيانات','Collect the data'],['تجهيز البيانات','Pre-processing'],['تطبيق الخوارزمية','Apply DM techniques'],['تقييم النتائج','Evaluate the results'],['اتخاذ القرار','Decision-making']];
+function c1Types(){
+  E('rect',{x:20,y:20,width:300,height:250,rx:8,style:'fill:none;stroke:'+v('line')});E('rect',{x:360,y:20,width:300,height:250,rx:8,style:'fill:none;stroke:'+v('line')});
+  [[90,90],[110,120],[80,130],[120,95],[100,105]].forEach(function(p){lrDot(p[0],p[1],'m1',6);});
+  [[230,190],[250,210],[220,215],[260,180],[240,200]].forEach(function(p){lrDot(p[0],p[1],'m2',6);});
+  E('ellipse',{cx:100,cy:110,rx:45,ry:38,style:'fill:none;stroke:'+v('m1')+';stroke-width:2;stroke-dasharray:5 4'});
+  E('ellipse',{cx:240,cy:198,rx:45,ry:38,style:'fill:none;stroke:'+v('m2')+';stroke-width:2;stroke-dasharray:5 4'});
+  T(170,40,'(a) تجميع العملاء','sn');T(170,252,'Clustering','sx');
+  L(390,240,640,240,'ax');L(390,240,390,60,'ax');
+  E('polyline',{points:'400,220 440,200 470,210 510,170 540,180 580,130 620,110',style:'fill:none;stroke:'+v('m3')+';stroke-width:3'});
+  L(580,130,640,95,'m3',2.5,'6 5');T(510,40,'(b) سعر السهم','sn');T(510,262,'Regression','sx');
+}
+var S_C1=[
+{d:function(){gGrid(PH,3,null,true);},cap:'أكثر سؤال تكرر: اذكر مراحل [[data mining process]] الست واشرح كل وحدة ببساطة.',math:[['المصادر','M1 , K1 , F1 , L1']],note:'جاء في الميد والكويز والفاينل والقائمة. احفظ الست بالترتيب، والسبورة الجاية تشرح كل مرحلة بجملة.'},
+{d:function(){gGrid(PH,3,[0,1],true);},cap:'المرحلتين الأولى والثانية: وش نبي، ومن وين نجيب البيانات.',math:[['Define the problem','وش السؤال اللي نبي نجاوبه؟'],['Collect the data','نجمع البيانات']],note:'قبل أي خوارزمية لازم يكون السؤال واضح، وبعدها نجمع البيانات اللي تجاوب عليه.'},
+{d:function(){gGrid(PH,3,[2],true);},cap:'المرحلة الثالثة: تجهيز البيانات. وعليها سؤال لحالها.',math:[['السؤال','Explain the meaning of data preprocessing'],['المصدر','M4'],['الجواب','Cleaning and preparing the raw data before mining']],note:'لأن البيانات السيئة تعطي نتائج سيئة: garbage in, garbage out. والأمثلة: نحذف المكرر، ونعبّي القيم الناقصة، ونصلّح القيم والصيغ الغلط، ونتعامل مع القيم الشاذة.'},
+{d:function(){gGrid(PH,3,[3,4,5],true);},cap:'آخر ثلاث مراحل: شغّل، قيّم، استخدم.',math:[['Apply DM techniques','نشغّل الخوارزمية'],['Evaluate the results','الأنماط صحيحة ومفيدة؟'],['Decision-making','نستخدم المعرفة']],note:'لو طلب خمس مراحل بس مثل الميد، اكتب الخمس الأولى. هذا اجتهاد من ملف المراجعة، لأن السلايد يعرض ستاً.'},
+{d:function(){gGrid([['تحليل سلة المشتريات','Market basket analysis'],['تقسيم العملاء','Customer segmentation'],['مخاطر القروض','Bank loan risk'],['كشف الاحتيال','Fraud detection'],['توقع تكلفة مشروع','Predicting project cost']],3,null,false);},cap:'سؤال: اذكر تطبيقين لتنقيب البيانات.',math:[['المصدر','K2'],['مثال سلة المشتريات','اللي يشتري خبز وجبن يشتري طماط']],note:'أي اثنين من الخمسة يكفون. ومثال القروض يصنف العميل إلى مخاطرة قليلة أو متوسطة أو عالية.'},
+{d:c1Types,cap:'سؤال: أي نوع خوارزمية يناسب؟',math:[['(a) تجميع العملاء المتشابهين','Clustering'],['(b) السعر المتوقع لسهم','Regression'],['المصدر','M5 , M6']],note:'الأول ما فيه جواب معروف مسبقاً، فهو unsupervised ونسميه تجميع. والثاني الناتج رقم، فهو supervised ونسميه انحدار.'}
+];
+
+/* ---------- chapter 2 ---------- */
+function c2Sup(mode){
+  var A=[[90,190],[120,215],[95,150],[135,170]],B=[[230,90],[265,70],[275,115],[245,60]];
+  E('rect',{x:20,y:20,width:300,height:250,rx:8,style:'fill:none;stroke:'+v(mode!=='u'?'m3':'line')+';stroke-width:'+(mode==='s'?2.5:1)});
+  E('rect',{x:360,y:20,width:300,height:250,rx:8,style:'fill:none;stroke:'+v(mode!=='s'?'m3':'line')+';stroke-width:'+(mode==='u'?2.5:1)});
+  A.forEach(function(p){E('circle',{cx:p[0],cy:p[1],r:7,style:'fill:none;stroke:'+v('m1')+';stroke-width:2.5'});});
+  B.forEach(function(p){L(p[0]-6,p[1]-6,p[0]+6,p[1]+6,'m4',2.5);L(p[0]-6,p[1]+6,p[0]+6,p[1]-6,'m4',2.5);});
+  L(60,70,300,230,'ink',2.5);
+  A.concat(B).forEach(function(p){lrDot(p[0]+340,p[1],'ink',5);});
+  E('ellipse',{cx:450,cy:180,rx:45,ry:42,style:'fill:none;stroke:'+v('m1')+';stroke-width:2'});
+  E('ellipse',{cx:600,cy:85,rx:42,ry:38,style:'fill:none;stroke:'+v('m2')+';stroke-width:2'});
+  T(170,258,'Supervised','sn');T(510,258,'Unsupervised','sn');
+}
+var S_C2=[
+{d:function(){c2Sup('s');},cap:'سؤال تكرر: الفرق بين [[Supervised]] و [[Unsupervised]] بالأمثلة. نبدأ بالموجّه.',math:[['البيانات','عليها الجواب الصحيح y'],['الأنواع','Regression , Classification'],['مثال','سعر بيت من مساحته'],['المصدر','F4 , L2']],note:'اليسار: كل نقطة معروف لونها، يعني معروف جوابها. والخوارزمية تتعلم خط يفصل بينهم عشان تتوقع النقاط الجديدة.'},
+{d:function(){c2Sup('u');},cap:'وغير الموجّه: نفس النقاط بس بدون ألوان.',math:[['البيانات','بدون جواب'],['النوع','Clustering'],['مثال','تقسيم السوق']],note:'ما نعرف مين مع مين، فالخوارزمية تدور على مجموعات متقاربة لحالها.'},
+{d:function(){c2Sup('b');},cap:'الجواب كامل كما ينكتب في الورقة.',math:[['Supervised','The data has labels y; we learn to predict y'],['Unsupervised','The data has no labels; we find groups']],note:'ارسم الرسمتين جنب بعض، واكتب مثال لكل وحدة. هذا اللي يطلبه السؤال بكلمة using examples.'}
+];
+
+/* ---------- chapter 3 part A ---------- */
+var HOUSE=[[2104,460],[1416,232],[1534,315],[852,178]];
+function h3House(err,line){
+  function hx(v){return 90+v*0.22;}function hy(v){return 260-v*0.45;}
+  gAxes(70,30,560,230,'size (feet²)','price ($1000)');
+  var t0=40,t1=0.19;
+  if(line){L(hx(700),hy(t0+t1*700),hx(2300),hy(t0+t1*2300),'m3',3);}
+  HOUSE.forEach(function(p){if(err){L(hx(p[0]),hy(p[1]),hx(p[0]),hy(t0+t1*p[0]),'m4',2.5,'5 4');}lrDot(hx(p[0]),hy(p[1]),'m1',7);T(hx(p[0])+30,hy(p[1])-10,'('+p[0]+' , '+p[1]+')','sx');});
+}
+function h3J(){
+  gAxes(80,30,520,220,'θ1','J(θ1)');
+  function f(t){return 14/6*(t-1)*(t-1);}
+  gPlot(80,30,520,220,f,-0.5,2.5,0,5.3,'m1');
+  [[0.5,'0.58'],[1,'0'],[2,'2.33']].forEach(function(q){var x=80+(q[0]+0.5)/3*520,y=250-f(q[0])/5.3*220;lrDot(x,y,'m2',6);T(x+26,y-12,q[1],'sn');T(x,266,String(q[0]),'sx');});
+}
+function h3Contour(){
+  var g=E('g',{transform:'rotate(-20 340 150)'});
+  for(var k=1;k<=5;k++){E('ellipse',{cx:340,cy:150,rx:45*k,ry:22*k,style:'fill:none;stroke:'+v('ax')+';stroke-width:1.2'},g);}
+  lrDot(340,150,'m3',7);T(340,176,'خط ممتاز','sn');
+  lrDot(560,70,'m4',7);T(590,52,'خط سيئ','sn');
+  A([560,70],[352,146],true,8,8);T(80,40,'θ0','sn');T(640,280,'θ1','sn');
+}
+function h3Slope(){
+  gAxes(80,30,520,220,'θ1','J');
+  function f(t){return (t-2)*(t-2);}
+  gPlot(80,30,520,220,f,0,4,0,4.4,'m1');
+  function P(t){return [80+t/4*520,250-f(t)/4.4*220];}
+  var a=P(3.4),b=P(0.6);
+  L(a[0]-50,a[1]+50*1.36,a[0]+40,a[1]-40*1.36,'m4',2,'5 4');L(b[0]-40,b[1]-40*1.36,b[0]+50,b[1]+50*1.36,'m2',2,'5 4');
+  lrDot(a[0],a[1],'m4',7);lrDot(b[0],b[1],'m2',7);
+  A([a[0],a[1]],[a[0]-70,a[1]+20],true,8,0);A([b[0],b[1]],[b[0]+70,b[1]+20],true,8,0);
+  T(a[0]+10,a[1]-30,'slope +','sn');T(b[0]-10,b[1]-30,'slope −','sn');
+  lrDot(P(2)[0],P(2)[1],'m3',6);T(P(2)[0],P(2)[1]+20,'slope = 0','sx');
+}
+function h3Alpha(){
+  gAxes(80,30,520,220,'iterations','J(θ)');
+  gPlot(80,30,520,220,function(t){return 4*Math.exp(-0.16*t)+0.3;},0,10,0,6,'m1');
+  gPlot(80,30,520,220,function(t){return 4*Math.exp(-0.9*t)+0.3;},0,10,0,6,'m3');
+  gPlot(80,30,520,220,function(t){return 4.05+0.25*Math.exp(0.9*t);},0,10,0,6,'m4');
+  T(560,190,'α صغيرة: بطيء','sn');T(540,240,'α مناسبة','sn');T(230,46,'α كبيرة: تتباعد','sn');
+}
+function h3Fit(t0,t1){
+  function px(x){return 120+x*120;}function py(y){return 260-y*40;}
+  gAxes(100,30,480,230,'x','y');
+  [[1,2],[2,3],[3,5]].forEach(function(p){var h=t0+t1*p[0];L(px(p[0]),py(p[1]),px(p[0]),py(h),'m4',2.5,'5 4');lrDot(px(p[0]),py(p[1]),'m1',7);});
+  L(px(0),py(t0),px(3.6),py(t0+t1*3.6),'m3',3);
+}
+var S_H3A=[
+{d:function(){h3House(false,false);},cap:'بيانات المحاضرة: مساحة البيت وسعره.',math:[['عدد الأمثلة','m'],['المدخل','x = size'],['الناتج','y = price'],['المثال رقم i','(x(i) , y(i))']],note:'كل نقطة مثال تدريب. والخوارزمية تاخذ هالأمثلة وتطلع دالة تتوقع سعر أي بيت جديد من مساحته.'},
+{d:function(){h3House(false,true);},cap:'الدالة اللي نتعلمها اسمها [[hypothesis]].',math:[['الفرضية','h(x) = θ0 + θ1·x'],['θ0','intercept'],['θ1','slope'],['المصدر','L3']],note:'الفرضية خط مستقيم: θ0 مكان قطعه للمحور، و θ1 ميلانه. وهي الباراميترات اللي نتعلمها. وسؤال What is the hypothesis جاء في القائمة.'},
+{d:function(){h3House(true,true);},cap:'كم الخط غلطان؟ دالة التكلفة [[cost function]] تجمع مربعات الخطوط الحمراء.',math:[['المعادلة','J(θ0 , θ1) = (1/2m) Σ (h(x(i)) − y(i))²'],['الهدف','min J'],['المصدر','M10 , K3 , T2']],note:'نربّع عشان السالب ما يلغي الموجب، ونقسم على m للمتوسط، والاثنين في المقام يختصرون مع الاشتقاق. وسؤال ميد هالسنة أعطى المعادلة وسأل: وش هي؟ والجواب: cost function للانحدار بمتغير واحد.'},
+{d:h3J,cap:'نحسبها باليد: البيانات (1,1) و (2,2) و (3,3) مع θ0 = 0.',math:[['J(2)','(1² + 2² + 3²) ÷ 6 = 2.33'],['J(1)','(0 + 0 + 0) ÷ 6 = 0'],['J(0.5)','(0.5² + 1² + 1.5²) ÷ 6 = 0.58']],note:'أفضل قيمة θ1 = 1 لأن التكلفة صفر. ولو رسمت J لكل قيمة θ1 يطلع لك وعاء، وقاعه هو الحل.'},
+{d:h3Contour,cap:'مع باراميترين، الوعاء نرسمه من فوق: [[contour plot]].',math:[['كل حلقة','نفس قيمة J'],['كل نقطة','خط واحد (θ0 , θ1)']],note:'النقطة البعيدة عن المركز خط سيئ، مثل h(x) = −900 − 0.1x في السلايد. وكل ما قربت من المركز يصير الخط أحسن. والرسم ما ينفع مع أبعاد كثيرة، فنستخدم النزول التدريجي.'},
+{d:h3Slope,cap:'النزول التدريجي: نمشي عكس الميل لين نوصل القاع.',math:[['القاعدة','θj := θj − α · ∂J/∂θj'],['الرمز :=','assignment'],['α','learning rate']],note:'لو الميل موجب، نطرح رقم موجب فتنقص θ وتروح يسار. ولو الميل سالب، تزيد وتروح يمين. وعند القاع الميل صفر فتوقف. يعني من أي مكان تبدأ، تتجه للقاع.'},
+{d:h3Slope,cap:'انتبه: التحديث لازم يكون مع بعض [[simultaneous update]].',math:[['أولاً','temp0 := θ0 − α · ∂J/∂θ0'],['ثانياً','temp1 := θ1 − α · ∂J/∂θ1'],['ثم','θ0 := temp0 , θ1 := temp1']],note:'نحسب الاثنين بالقيم القديمة أول، ثم نحدّث. لو حدّثت θ0 واستخدمته في حساب θ1، صار الحساب غلط.'},
+{d:h3Alpha,cap:'سؤال: كيف نختار [[learning rate]]؟',math:[['جرّب','α = 1 , 0.3 , 0.1 , 0.03 , 0.01'],['ارسم','J مقابل iterations'],['اختبار التوقف','J ينزل أقل من 0.001'],['المصدر','M2']],note:'لازم J ينزل في كل دورة. لو α صغيرة مرة يصير بطيء. ولو كبيرة يطمر فوق القاع ويتباعد. وما نحتاج نصغّر α مع الوقت، لأن الميل نفسه يصغر قرب القاع.'},
+{d:h3Slope,cap:'النزول التدريجي للانحدار الخطي بالتفصيل.',math:[['θ0','θ0 := θ0 − α (1/m) Σ (h(x(i)) − y(i))'],['θ1','θ1 := θ1 − α (1/m) Σ (h(x(i)) − y(i)) x(i)'],['الشكل','convex']],note:'دالة التكلفة هنا دايماً على شكل وعاء واحد، فما فيه قيعان محلية، والنزول يوصل دايماً للقاع العام. وكل خطوة تستخدم كل الأمثلة، واسمه Batch Gradient Descent.'}
+];
+
+/* ---------- chapter 3 part C ---------- */
+function h3Multi(){
+  var H=['Size','Bedrooms','Floors','Age','Price'],R=[['2104','5','1','45','460'],['1416','3','2','40','232'],['1534','3','2','30','315'],['852','2','1','36','178']];
+  H.forEach(function(h,k){var x=90+k*120;E('rect',{x:x-55,y:40,width:110,height:30,style:'fill:'+v(k<4?'f-in':'f-out')});T(x,55,h,'sn');T(x,90,k<4?'x'+(k+1):'y','sx');});
+  R.forEach(function(r,i){r.forEach(function(c,k){T(90+k*120,120+i*34,c);});});
+  T(340,272,'h(x) = θ0 + θ1·x1 + θ2·x2 + θ3·x3 + θ4·x4','sn');
+}
+function h3Scale(){
+  function panel(x0,round,title){
+    var cx=x0+150,cy=140;
+    for(var k=1;k<=4;k++){E('ellipse',{cx:cx,cy:cy,rx:round?22*k:12*k,ry:round?22*k:28*k,style:'fill:none;stroke:'+v('m1')+';stroke-width:1.5'});}
+    var pts=round?[[cx-80,cy+60],[cx,cy]]:[[cx-40,cy+105],[cx+38,cy+75],[cx-30,cy+50],[cx+25,cy+28],[cx-12,cy+12],[cx,cy]];
+    E('polyline',{points:pts.map(function(p){return p.join(',');}).join(' '),style:'fill:none;stroke:'+v('m4')+';stroke-width:2.5'});
+    lrDot(cx,cy,'m3',5);T(cx,22,title,'sn');
+  }
+  panel(20,false,'قبل التوحيد: متعرج وبطيء');panel(360,true,'بعد التوحيد: مباشر وسريع');
+}
+function h3Line(vals,out){
+  L(60,110,620,110,'ax',2);L(60,210,620,210,'ax',2);
+  var lo=vals[0],hi=vals[vals.length-1];
+  vals.forEach(function(x,k){var a=60+(x-lo)/(hi-lo)*560;lrDot(a,110,'m1',6);T(a,88,String(x),'sn');lrDot(60+k/(vals.length-1)*560,210,'m3',6);T(60+k/(vals.length-1)*560,236,out[k],'sn');A([a,118],[60+k/(vals.length-1)*560,202],false,0,0);});
+  T(340,40,'قبل','sx');T(340,272,'بعد','sx');
+}
+function h3Norm(){
+  var P=[[3,4],[4,5],[5,4.5],[6,6],[5.5,5.5],[4.5,4]];
+  function panel(x0,title,f){var cx=x0+100,cy=150;L(x0+10,cy,x0+190,cy,'ax');L(cx,40,cx,260,'ax');T(cx,24,title,'sn');P.forEach(function(p){var q=f(p);lrDot(cx+q[0]*14,cy-q[1]*14,'m1',5);});}
+  panel(20,'الأصلية',function(p){return p;});
+  panel(240,'ناقص المتوسط',function(p){return [p[0]-4.67,p[1]-4.83];});
+  panel(460,'قسمة على σ',function(p){return [(p[0]-4.67)/1.03*2.2,(p[1]-4.83)/0.75*2.2];});
+}
+function h3Poly(){
+  gAxes(80,30,520,220,'size','price');
+  var P=[[0.5,1],[1,2.2],[1.5,3],[2,3.4],[2.5,3.6],[3,3.7],[3.5,4.2],[4,5]];
+  P.forEach(function(p){lrDot(80+p[0]*120,250-p[1]*40,'m1',6);});
+  L(80,250-0.9*40,80+4.3*120,250-5.2*40,'m4',2.5,'6 5');
+  gPlot(80,30,520,220,function(t){return 0.2+2.6*t-0.75*t*t+0.085*t*t*t;},0,4.33,0,5.5,'m3');
+  T(470,60,'خط مستقيم','sn');T(470,200,'منحنى','sn');
+}
+var S_H3C=[
+{d:h3Multi,cap:'الانحدار بأكثر من متغير [[multivariate linear regression]].',math:[['الفرضية','h(x) = θ0 + θ1·x1 + … + θn·xn'],['مختصرة','h(x) = θᵀx'],['الحيلة','x0 = 1'],['n','عدد الخصائص']],note:'بدل خاصية وحدة، عندنا مساحة وغرف وأدوار وعمر. والرمز xj(i) يعني الخاصية رقم j في المثال رقم i. ومع خاصيتين، الفرضية تصير مستوى بدل خط.'},
+{d:h3Multi,cap:'التكلفة والتحديث بنفس الشكل.',math:[['التكلفة','J(θ) = (1/2m) Σ (θᵀx(i) − y(i))²'],['التحديث','θj := θj − α (1/m) Σ (h(x(i)) − y(i)) xj(i)'],['لكل','j = 0 , 1 , … , n']],note:'لأن x0 دايماً واحد، تحديث θ0 هو نفس تحديث المتغير الواحد بالضبط. يعني القاعدة الجديدة فيها القديمة.'},
+{d:h3Scale,cap:'سؤال: ليش [[feature scaling]] مهم؟ وارسم شكل البيانات بعده.',math:[['بدونه','contours طويلة، والمسار متعرج وبطيء'],['معه','contours دوائر، والمسار مباشر وسريع'],['المصدر','M3 , F5']],note:'لو المساحة من صفر إلى ألفين، والغرف من واحد إلى خمسة، الوعاء يصير طويل ونحيف. والتوحيد يخلي الخصائص بنفس المقياس فيصير الوعاء دائري. وهذي الرسمة هي جواب ارسم شكل البيانات بعد التوحيد.'},
+{d:function(){h3Line([50,60,70,80,90],['0','0.25','0.5','0.75','1']);},cap:'الطريقة الأولى [[Min-Max]]: كل عمود لحاله بين صفر وواحد.',math:[['المعادلة','x′ = (x − min) ÷ (max − min)'],['مثال السلايد','(60 − 50) ÷ 40 = 0.25'],['المصدر','M13 , K4 , F6 , L5']],note:'أقل قيمة تصير صفر، وأكبر قيمة تصير واحد، والباقي بينهم. وأي ناتج أكبر من واحد معناه غلطة.'},
+{d:function(){h3Line([10,12,14],['0','0.5','1']);},cap:'سؤال الكويز: عمود X1 من 10 إلى 14، وعمود X2 من 1 إلى 6.',math:[['X1 = 12','(12 − 10) ÷ 4 = 0.5'],['X2 = 1','(1 − 1) ÷ 5 = 0'],['X2 = 4','(4 − 1) ÷ 5 = 0.6'],['X2 = 6','1']],note:'كل عمود له min و max خاص فيه. وفي سؤال الميد: X1 من 300 إلى 900 يعطي 0 و 0.333 و 0.5 و 1، و X2 من 4 إلى 10 يعطي 1 و 0 و 0.167 و 0.333. وفي ورقة الميد انكتب 2 في آخر صف، وهو غلط لأن المقام ثابت لكل العمود.'},
+{d:function(){h3Line([50,60,70,80,90],['−1.414','−0.707','0','0.707','1.414']);},cap:'الطريقة الثانية [[Standardization]]: المتوسط صفر والانحراف واحد.',math:[['المعادلة','Z = (x − μ) ÷ σ'],['المتوسط','350 ÷ 5 = 70'],['الانحراف','√(1000 ÷ 5) = √200 = 14.142'],['مثال','(50 − 70) ÷ 14.142 = −1.414']],note:'خطوتين: اطرح المتوسط، ثم اقسم على الانحراف المعياري. ومجموع الفروقات عن المتوسط لازم يطلع صفر، وهذي طريقة تتأكد فيها من حسابك.'},
+{d:h3Norm,cap:'التوحيد لازم ينطبق على بيانات التدريب والاختبار.',math:[['لكل خاصية','xj := (xj − μj) ÷ σj'],['المهم','نفس μ و σ للتدريب والاختبار']],note:'الرسمة من اليسار: البيانات الأصلية، ثم بعد طرح المتوسط صارت حول الصفر، ثم بعد القسمة على الانحراف صارت بنفس المقياس. والأرقام في الرسمة توضيحية من عندي.'},
+{d:function(){gGrid([['العرض','width'],['الطول','length'],['المساحة الجديدة','area = width × length']],3,[2],false);},cap:'هندسة الخصائص [[feature engineering]]: نصنع خاصية جديدة أفيد.',math:[['مثال المحاضرة','area = width × length']],note:'بدل ما نعطي النموذج العرض والطول، نعطيه المساحة لأنها أقرب للسعر. والخصائص المربعة والمكعبة نوع ثاني من هندسة الخصائص.'},
+{d:h3Poly,cap:'سؤال: [[Polynomial regression]] لما البيانات منحنية.',math:[['بخاصية وحدة','h(x) = θ0 + θ1·x + θ2·x² + θ3·x³'],['نعوّض','x1 = x , x2 = x² , x3 = x³'],['تصير','h(x) = θ0 + θ1·x1 + θ2·x2 + θ3·x3'],['المصدر','M8 , F2 , L4']],note:'الخط المستقيم ما يمشي مع بيانات منحنية. فنضيف قوى للخاصية، ثم نسميها خصائص جديدة فتصير انحدار بعدة متغيرات ونحلها بنفس النزول التدريجي.'},
+{d:h3Poly,cap:'الفرق اللي يسأل عنه الاختبار: [[Polynomial]] مقابل [[Multivariate]].',math:[['Polynomial','خاصية وحدة بقوى كثيرة، منحنى'],['Multivariate','خصائص كثيرة بقوة واحد، خط أو مستوى'],['التوحيد','مهم جداً هنا']],note:'لو المساحة من 1 إلى 1000، مربعها يوصل مليون ومكعبها مليار. عشان كذا توحيد المقياس هنا ضروري.'}
+];
+
+/* ---------- chapter 6 ---------- */
+function cvModels(){
+  gAxes(80,30,520,220,'x','y');
+  var P=[[0.4,1.2],[0.8,2.4],[1.3,2.9],[1.8,2.7],[2.3,2.2],[2.8,2.4],[3.3,3.3],[3.8,4.6]];
+  P.forEach(function(p){lrDot(80+p[0]*130,250-p[1]*42,'m1',6);});
+  L(80+0.2*130,250-1.6*42,80+4*130,250-4*42,'m4',2.5,'6 5');
+  gPlot(80,30,520,220,function(t){return 0.2+3.4*t-1.75*t*t+0.27*t*t*t;},0.1,4,0,5.2,'m3');
+  T(560,80,'degree 1','sn');T(560,40,'degree 3','sn');
+}
+function cvSplit(st){
+  var parts=[['Training','60%',0.6,'f-in'],['Validation','20%',0.2,'f-hid'],['Test','20%',0.2,'f-out']],x=40;
+  parts.forEach(function(p,k){var w=600*p[2],on=st===k;E('rect',{x:x,y:110,width:w,height:70,rx:4,style:'fill:'+v(p[3])+';stroke:'+v(on?'m3':'ax')+';stroke-width:'+(on?3.5:1.5)});T(x+w/2,135,p[0],'sn');T(x+w/2,160,p[1],'sx');x+=w;});
+  var lab=['درّب كل نموذج','اختر الأفضل','قِس الأداء الحقيقي'];if(st!==null&&st<3){T(340,220,lab[st],'sn');}
+}
+function cvTable(){
+  var M=['Linear regression','Polynomial degree 2','Polynomial degree 3','Polynomial degree 4','Polynomial degree 5','Polynomial degree 6'];
+  T(200,22,'Algorithm','sn');T(420,22,'Validation error','sn');T(570,22,'Choice','sn');
+  M.forEach(function(m,i){var y=52+i*38;if(i===2){E('rect',{x:40,y:y-16,width:600,height:32,rx:5,style:'fill:'+v('f-out')});T(570,y,'Best','sn');}T(200,y,m);T(420,y,'?','sx');});
+}
+function cvFold(hl){
+  for(var r=0;r<5;r++){for(var c=0;c<5;c++){var on=c===r;E('rect',{x:40+c*96,y:30+r*46,width:90,height:36,rx:4,style:'fill:'+v(on?'m3':'f-out')+';stroke:'+v('ax')+';stroke-width:1'+(hl===r?';stroke-width:3':'')});T(85+c*96,48+r*46,'Fold '+(c+1),on?'sx':'sx');}T(560,48+r*46,'p'+(r+1),'sn');}
+  T(340,280,'error = average( p1 … p5 )','sn');
+}
+var S_CV=[
+{d:cvModels,cap:'المشكلة: أي نموذج أحسن؟ خط مستقيم، ولا منحنى من الدرجة الثانية أو الثالثة … أو السادسة؟',math:[['المطلوب الأول','نختار أفضل نموذج'],['المطلوب الثاني','نقدّر أداءه على بيانات جديدة']],note:'الخط المتقطع بسيط زيادة، والمنحنى يمشي مع النقاط أحسن. بس ما نقدر نحكم من بيانات التدريب، لأن أعلى درجة دايماً تحفظ التدريب أكثر. الرسمة توضيحية من عندي.'},
+{d:function(){cvSplit(null);},cap:'الطريقة الأولى: نقسم البيانات ثلاث أقسام [[train / validation / test]].',math:[['Training','60%'],['Validation','20%'],['Test','20%']],note:'كل قسم له شغلة وحدة، والسبورة تمشي عليهم واحد واحد.'},
+{d:function(){cvSplit(0);},cap:'الخطوة الأولى: درّب كل نموذج على بيانات التدريب.',math:[['النماذج','degree 1 , 2 , … , 6']],note:'ست نماذج، كل واحد يتدرب على نفس الستين بالمية.'},
+{d:cvTable,cap:'الخطوة الثانية: اختر صاحب أقل خطأ على بيانات التحقق.',math:[['القاعدة','أقل validation error'],['في مثال السلايد','Polynomial degree 3']],note:'جدول السلايد ما فيه أرقام، بس يوضح الفكرة: نقارن النماذج على بيانات ما شافها أثناء التدريب، ونختار الأقل خطأ.'},
+{d:function(){cvSplit(2);},cap:'الخطوة الثالثة: درّب الفايز على التدريب والتحقق مع بعض، ثم قِسه على الاختبار.',math:[['إعادة التدريب','training + validation'],['القياس النهائي','test set'],['معناه','محاكاة للعالم الحقيقي']],note:'بيانات الاختبار ما تُلمس إلا مرة وحدة في الآخر، عشان تعطي تقدير صادق.'},
+{d:function(){cvSplit(1);},cap:'نفس الفكرة لاختيار [[λ]] في الانحدار اللوجستي.',math:[['القيم','λ = 0.1 , 0.2 , 0.3 , …'],['الاختيار','أعلى accuracy على validation'],['النتيجة','accuracy على test']],note:'بدل ما نقارن درجات منحنيات، نقارن قيم لامدا. نفس الخطوات بالضبط.'},
+{d:function(){cvSplit(null);},cap:'العيب: ما تنفع لما البيانات قليلة.',math:[['السبب','التقسيم يقلل بيانات التدريب'],['البديل','cross-validation']],note:'لو عندك مية مثال بس، الستين بالمية تدريب قليلة. فنستخدم الطريقة الثانية.'},
+{d:function(){cvFold(null);},cap:'الطريقة الثانية [[K-Fold Cross-Validation]].',math:[['أولاً','نفصل test set'],['ثانياً','الباقي نقسمه k folds'],['لكل fold','درّب على الباقي واختبر عليه']],note:'المربع الغامق في كل صف هو الجزء اللي نختبر عليه، والباقي تدريب. فكل جزء ياخذ دوره في الاختبار مرة وحدة.'},
+{d:function(){cvFold(0);},cap:'مثال السلايد بخمس [[folds]].',math:[['الصف الأول','train 2,3,4,5 → test 1 → p1'],['الصف الثاني','train 1,3,4,5 → test 2 → p2'],['الخطأ','(p1 + p2 + p3 + p4 + p5) ÷ 5']],note:'نعيد هذا لكل نموذج مرشح، ونختار صاحب أقل متوسط خطأ. بعدها ندرّبه على كل الأجزاء، ونقيسه على test set.'},
+{d:function(){cvSplit(null);},cap:'مثال بالأرقام: البيانات 100، والاختبار 20، وحجم الجزء 10.',math:[['للتحقق','100 − 20 = 80'],['عدد الأجزاء','80 ÷ 10 = 8'],['المنصوح','k = 10']],note:'السلايد كتب k هنا بمعنى طول الجزء، ونصح بعشرة. انتبه للمعنى في السؤال.'}
+];
+
+/* ---------- chapter 8 ---------- */
+var DOCS=[['D1','cat eats fish'],['D2','cat drinks milk'],['D3','dog eats meat']];
+function txDocs(hl){DOCS.forEach(function(d,k){var on=hl&&hl.indexOf(k)>=0;gBox(40+k*215,90,180,90,d[0],d[1],on?'f-out':'f-in',on?'m3':'ax',on?3:1.5);});T(340,240,'N = 3 documents','sn');}
+function txFlow(hl){
+  var B=[['Input text','WINNER!!'],['TF-IDF','1 × V'],['Hidden 1','64, ReLU'],['Hidden 2','32, ReLU'],['Output','sigmoid ŷ'],['Spam?','ŷ ≥ 0.5']];
+  B.forEach(function(b,k){var x=8+k*112,on=hl!==null&&hl===k;gBox(x,110,100,80,b[0],b[1],on?'f-out':'f-bias',on?'m3':'ax',on?3:1.5);if(k<5){A([x+100,150],[x+112,150],false,0,0);}});
+}
+var S_TX=[
+{d:function(){txDocs(null);},cap:'المشكلة: الخوارزميات تفهم أرقام بس، فكيف نحول النص إلى أرقام؟',math:[['الحل','TF-IDF = TF × IDF'],['المستندات','D1 , D2 , D3']],note:'الفكرة: نعطي وزن عالي للكلمة اللي تتكرر في هالمستند وقليلة في باقي المستندات.'},
+{d:function(){txDocs([0]);},cap:'الجزء الأول [[TF]]: كم مرة الكلمة في هالمستند؟',math:[['المعادلة','TF = count of t in d ÷ words in d'],['cat في D1','1 ÷ 3 = 0.333'],['cat cat eats fish','2 ÷ 4 = 0.5']],note:'الكلمة اللي تتكرر أكثر في المستند ياخذ TF أعلى.'},
+{d:function(){txDocs([0,1]);},cap:'الجزء الثاني [[IDF]]: هل الكلمة نادرة بين المستندات؟',math:[['المعادلة','IDF = log(N ÷ DF)'],['cat','DF = 2 → log(3/2) = 0.405'],['fish','DF = 1 → log(3) = 1.099']],note:'DF هو عدد المستندات اللي فيها الكلمة. والكلمة النادرة ياخذ IDF أعلى. والأرقام محسوبة باللوغاريتم الطبيعي، يعني زر ln.'},
+{d:function(){lrBars([0.135,0.366],['cat','fish'],['0.135','0.366'],0.45,1);},cap:'نضربهم: [[TF-IDF]] لكلمتين في D1.',math:[['cat','0.333 × 0.405 = 0.135'],['fish','0.333 × 1.099 = 0.366']],note:'الاثنتين تكررت مرة وحدة في D1، بس fish أهم لأنها ما تطلع في غيره.'},
+{d:function(){gGrid([['TF عالي','frequent in this document'],['IDF عالي','rare in other documents'],['كلمات عامة','the , for , uses → low'],['كلمات مميزة','neural , convolution → high']],2,[0,1],false);},cap:'الحدس: متى يطلع [[TF-IDF]] عالي؟',math:[['الشرطين','متكررة هنا ونادرة في غيره']],note:'الكلمات العامة تطلع في كل مكان فتاخذ وزن قليل. والكلمات اللي تميز الموضوع تاخذ وزن عالي.'},
+{d:function(){txDocs([0,1]);},cap:'كل مستند يصير متجه بطول المفردات [[vocabulary]].',math:[['المفردات','[cat, dog, eats, fish, milk, meat]'],['D1','[0.31, 0, 0.18, 0.48, 0, 0]'],['D2','[0.31, 0, 0, 0, 0.48, 0]']],note:'هذي قيم تقريبية من السلايد، وما توضح طريقة حسابها بالضبط، فلا تحاول تطلعها من قانون الخطوات اللي قبل. والكلمة اللي ما طلعت في مفردات التدريب قيمتها صفر.'},
+{d:function(){gGrid([['Bag of Words','counts بس'],['TF-IDF','يقلل العامة ويرفع المميزة']],2,[1],false);},cap:'الفرق عن [[Bag of Words]].',math:[['يستخدم مع','Logistic Regression , SVM , Naive Bayes , Neural Networks']],note:'حقيبة الكلمات تعدّ التكرار بس. و TF-IDF يضيف لها فكرة الندرة.'},
+{d:function(){txFlow(null);},cap:'مصنف رسائل مزعجة: [[TF-IDF]] مع شبكة عصبية.',math:[['المسار','text → TF-IDF → 64 → 32 → ŷ']],note:'النص يصير متجه بطول المفردات V، ثم طبقتين مخفيتين، ثم مخرج واحد يعطي احتمال أن الرسالة مزعجة.'},
+{d:function(){txFlow(2);},cap:'الطبقة الأولى.',math:[['المجموع','z(1) = W(1) x + b(1)'],['الناتج','h(1) = ReLU(z(1))'],['أشكال المصفوفات','W(1): (V , 64) , b(1): (64)']],note:'V هو حجم المفردات، و 64 عدد العصبونات. ودالة التفعيل هنا ReLU، مو sigmoid.'},
+{d:function(){txFlow(3);},cap:'الطبقة الثانية.',math:[['المجموع','z(2) = W(2) h(1) + b(2)'],['الناتج','h(2) = ReLU(z(2))'],['الأشكال','W(2): (64 , 32) , b(2): (32)']],note:'نفس الوصفة: اضرب، اجمع، فعّل.'},
+{d:function(){txFlow(4);},cap:'المخرج والقرار.',math:[['المجموع','z(3) = W(3) h(2) + b(3)'],['الاحتمال','ŷ = σ(z(3))'],['القرار','ŷ ≥ 0.5 → Spam'],['الأشكال','W(3): (32 , 1)']],note:'هنا sigmoid لأن المخرج واحد والتصنيف ثنائي. ونقسم البيانات 80 بالمية تدريب و 20 اختبار، ونقيس الأداء بنسبة الصح.'}
+];
+
+/* ---------- chapter 9 ---------- */
+var STU=[[1,'A','Y'],[2,'B','N'],[2,'b','N'],[1,'A','Y'],[2,'A','Y'],[2,'A','Y'],[1,'B','N'],[2,'A','Y'],[1,'A','Y'],[1,'B','N'],[2,'B','N'],[2,'B','N'],[1,'A','Y'],[1,'A','Y']];
+function dtDisease(rules){
+  var N={r:[340,40,'Temperature ≥ 38?',170],c:[180,130,'Cough?',100],i:[500,130,'Itchy eyes?',120],l1:[100,230,'Flu',80,1],l2:[260,230,'Other illness',110,1],l3:[420,230,'Allergy',90,1],l4:[580,230,'Cold',80,1]};
+  gTree(N,[['r','c','Yes'],['r','i','No'],['c','l1','Yes'],['c','l2','No'],['i','l3','Yes'],['i','l4','No']],rules?['r','c','l1']:null);
+  if(!rules){T(80,40,'root','sx');T(80,130,'internal node','sx');T(340,280,'leaf = predicted class','sx');}
+}
+function dtTSP(path){
+  var P={A:[160,70],B:[420,70],C:[160,240],D:[420,240]},Ed=[['A','B',1],['A','C',2],['A','D',5],['B','C',3],['B','D',4],['C','D',7]];
+  var on={};(path||[]).forEach(function(e){on[e]=1;});
+  Ed.forEach(function(e){var a=P[e[0]],b=P[e[1]],k=e[0]+e[1],hot=on[k]||on[e[1]+e[0]];L(a[0],a[1],b[0],b[1],hot?'m2':'ax',hot?4:1.5);T((a[0]+b[0])/2+(e[0]+e[1]==='AD'?-24:(e[0]+e[1]==='BC'?24:0)),(a[1]+b[1])/2-10,e[2]+' km','sn');});
+  Object.keys(P).forEach(function(k){N(P[k][0],P[k][1],k,'inp',false,20);});
+}
+function dtSplit(attr){
+  var red=STU.filter(function(r){return r[2]==='Y';}).length;
+  gBalls(340,70,55,red,14-red,null);T(440,40,'E = 0.985','sn');
+  if(!attr){return;}
+  var g=attr==='grade'?[['B',function(r){return r[1].toUpperCase()==='B';}],['A',function(r){return r[1]==='A';}]]:[['2',function(r){return r[0]===2;}],['1',function(r){return r[0]===1;}]];
+  g.forEach(function(s,k){var sub=STU.filter(s[1]),y=sub.filter(function(r){return r[2]==='Y';}).length,cx=k?500:180,n=sub.length;
+    L(340,125,cx,185,'ax',1.5);T((340+cx)/2+(k?14:-14),150,s[0],'sn');
+    gBalls(cx,225,48,y,n-y,null);var p=y/n,e=(p===0||p===1)?0:-(p*Math.log2(p)+(1-p)*Math.log2(1-p));T(cx+(k?100:-100),225,'E = '+e.toFixed(3),'sn');});
+}
+function dtEntropy(){
+  gAxes(90,30,500,220,'p','Entropy');
+  gPlot(90,30,500,220,function(p){return (p<=0||p>=1)?0:-(p*Math.log2(p)+(1-p)*Math.log2(1-p));},0.001,0.999,0,1.1,'m1');
+  T(90,268,'0');T(340,268,'0.5');T(590,268,'1');T(76,50,'1');
+  lrDot(340,250-1/1.1*220,'m2',6);T(340,34,'50/50 → 1','sn');lrDot(90,250,'m3',6);lrDot(590,250,'m3',6);T(150,236,'pure → 0','sn');
+}
+var GAIN=[['Wind',0.048],['Humidity',0.151],['Temperature',0.029],['Outlook',0.247]];
+var S_DT=[
+{d:function(){dtDisease(false);},cap:'شجرة القرار [[Decision Tree]]: أسئلة ورا بعض لين نوصل للجواب.',math:[['root','أول سؤال'],['branch','الجواب'],['internal node','سؤال ثاني'],['leaf','الفئة المتوقعة']],note:'مثال السلايد: تصنيف المرض من الحرارة والكحة وحكة العين. التدريب يتعلم أفضل الأسئلة، والتوقع يمشي مسار واحد من الجذر للورقة.'},
+{d:function(){dtDisease(true);},cap:'كل مسار من الجذر لورقة يصير قاعدة [[IF-THEN]].',math:[['Rule 1','IF temperature ≥ 38 AND cough = Yes THEN Flu'],['مريض جديد','39 درجة ، كحة نعم'],['التوقع','Flu']],note:'أربع أوراق تعطي أربع قواعد، وكلمة AND معناها كل الشروط لازم تتحقق. والقواعد الأربع تساوي الشجرة نفسها.'},
+{d:function(){gGrid([['ID3','Iterative Dichotomiser 3'],['C4.5','successor of ID3'],['CART','Classification And Regression Tree'],['CHAID','Chi-square detection'],['MARS','better for numerical data']],3,[0],false);},cap:'خوارزميات بناء الشجرة، والمحاضرة عن [[ID3]].',math:[],note:'أسماء للحفظ، والمهم منها ID3 لأن المحاضرة كلها عليها.'},
+{d:function(){gGrid([['P','easy to solve'],['NP','easy to check, hard to solve'],['أمثلة P','sorting , Dijkstra , binary search'],['أمثلة NP','Sudoku , TSP , SAT']],2,null,false);},cap:'قبل الشجرة: مسائل [[P]] و [[NP]].',math:[['حل NP','brute force للحجم الصغير'],['أو','heuristics & greedy'],['أو','approximation algorithms']],note:'مسائل P نحلها بوقت معقول. ومسائل NP نتأكد من الحل بسرعة، لكن إيجاده يأخذ وقت ضخم. وسؤال هل P = NP جائزته مليون دولار وما انحل للحين.'},
+{d:function(){gGrid([['شجرة جذرها Outlook','accuracy 100%'],['شجرة جذرها Humidity','accuracy 100%'],['عدد الأشجار','يكبر بشكل exponential'],['الحل','Greedy مثل ID3']],2,[3],false);},cap:'ليش إيجاد أفضل شجرة مسألة [[NP]]؟',math:[['السبب','عدد الأشجار الممكنة ضخم'],['الحل','greedy: أفضل اختيار في كل خطوة']],note:'نفس البيانات ممكن تعطي شجرتين مختلفتين وكلها صحيحة 100 بالمية. وفحص كل الأشجار مستحيل، فنستخدم greedy اللي يعطي شجرة زينة، مو بالضرورة الأفضل.'},
+{d:function(){dtTSP(['AB','BC','CD','DA']);},cap:'مثال [[Greedy]]: البائع المتجول، كل مرة يروح لأقرب مدينة.',math:[['المسار الجشع','A → B → C → D → A'],['الطول','1 + 3 + 7 + 5 = 16 km']],note:'من A الأقرب B، ومن B الأقرب C، ومن C ما بقى إلا D، ثم نرجع لـ A.'},
+{d:function(){dtTSP(['AC','CB','BD','DA']);},cap:'لكن فيه مسار أقصر.',math:[['المسار الأفضل','A → C → B → D → A'],['الطول','2 + 3 + 4 + 5 = 14 km']],note:'الجشع سريع وبسيط، بس الأفضل محلياً مو بالضرورة الأفضل كلياً. وهذا بالضبط اللي تسويه ID3.'},
+{d:function(){dtSplit(null);},cap:'مثال الطلاب: 14 طالب، 8 يحبون الرياضيات و 6 لا. أي خاصية نقسم فيها؟',math:[['الخصائص','Student Level , Student Grade'],['الأحمر','Like Math'],['الأسود','Don’t like']],note:'في الجدول صف مكتوب فيه b صغيرة، وهي نفسها B.'},
+{d:function(){dtSplit('grade');},cap:'التقسيم بالدرجة: كل مجموعة صافية.',math:[['A','8 كلهم يحبون'],['B','6 كلهم ما يحبون']],note:'بعينك تشوف إن الدرجة تفصلهم تماماً. بس نحتاج رقم يقيس هالشي.'},
+{d:function(){gGrid([['Very impure','مختلطة'],['Less impure','أغلبها لون'],['Minimum impurity','لون واحد']],3,[2],false);},cap:'المقياس اسمه [[Entropy]]: درجة الخلط أو الشك.',math:[['المعادلة','H(S) = − Σ p(x) · log2 p(x)'],['p','نسبة الفئة في المجموعة']],note:'كل ما زاد الخلط زادت الإنتروبي، والمجموعة الصافية إنتروبيها صفر.'},
+{d:function(){dtSplit('grade');},cap:'نحسب للدرجة.',math:[['الأب','−(6/14)log2(6/14) − (8/14)log2(8/14) = 0.985'],['A','−(8/8)log2(8/8) = 0'],['B','−(6/6)log2(6/6) = 0']],note:'الأبناء صافيين فإنتروبيهم صفر. لاحظ log2 هنا، يعني لوغاريتم للأساس اثنين، مو ln.'},
+{d:function(){dtSplit('grade');},cap:'[[Information Gain]]: كم نقص الشك بعد التقسيم.',math:[['المعادلة','Gain = H(parent) − Σ (|Sv| ÷ |S|) · H(Sv)'],['للدرجة','0.985 − (6/14)·0 − (8/14)·0 = 0.985']],note:'نطرح من إنتروبي الأب متوسط إنتروبي الأبناء، والمتوسط موزون بحجم كل ابن.'},
+{d:function(){dtSplit('level');},cap:'نفس الحساب للمستوى.',math:[['مستوى 2','4 لا و 3 نعم → 0.985'],['مستوى 1','2 لا و 5 نعم → 0.863'],['Gain','0.985 − (7/14)·0.985 − (7/14)·0.863 = 0.061']],note:'المستوى ما فصلهم زين، فالمكسب صغير. فنختار الدرجة لأن مكسبها 0.985.'},
+{d:dtEntropy,cap:'ليش الإنتروبي بين صفر وواحد مع فئتين؟',math:[['نص ونص','−½log2½ − ½log2½ = 1'],['كلها فئة وحدة','−1·log2(1) = 0'],['مثال السلايد','4/8 و 4/8 → 1']],note:'أعلى شك لما الفئتين متساويتين، وما فيه شك لما المجموعة صافية. وهذا سؤال مكتوب صريح في السلايد 26.'},
+{d:function(){lrBars([0.1,0.3,0.2,0.4],['Red','Green','Blue','Yellow'],['1/10','3/10','2/10','4/10'],0.5);},cap:'مع أكثر من فئتين نجمع حد لكل فئة.',math:[['المعادلة','−Σ p · log2 p'],['10 كور','1 أحمر , 3 أخضر , 2 أزرق , 4 أصفر'],['الناتج من عندي','≈ 1.846']],note:'السلايد كتب المعادلة بس بدون الناتج، والرقم من حسابي. ولاحظ إنه أكبر من واحد، لأن مع أربع فئات أقصى قيمة اثنين، مو واحد.'},
+{d:function(){nbTable({});},cap:'المثال الثاني: بيانات [[PlayTennis]]، والمطلوب توقع يوم جديد.',math:[['اليوم','Sunny , Cool , High , Strong'],['الهدف','نبني شجرة']],note:'نفس جدول الشابتر 13. نبدأ نحسب المكسب لكل خاصية عشان نختار الجذر.'},
+{d:function(){lrBars(GAIN.map(function(g){return g[1];}),GAIN.map(function(g){return g[0];}),GAIN.map(function(g){return String(g[1]);}),0.3,3);},cap:'المكسب لكل خاصية، والجذر هو الأعلى.',math:[['Wind','0.048'],['Humidity','0.151'],['Temperature','0.029'],['Outlook','0.247 ← root']],note:'السلايدات كتبت إنتروبي الأب 0.954، والصح 0.940 لأن عندنا 9 نعم و 5 لا. والمكاسب مكتوبة صح إلا الحرارة، كتبوها 0.042 والصح 0.029. والترتيب ما تغيّر: Outlook هو الجذر.'},
+{d:function(){gTree({o:[340,40,'Outlook',100],s:[140,130,'Sunny: 2Y 3N',130],c:[340,130,'Overcast: 4Y',120,1],r:[540,130,'Rain: 3Y 2N',120]},[['o','s'],['o','c'],['o','r']],['c']);T(340,200,'Overcast صافي → Yes','sn');T(340,235,'Sunny و Rain مو صافية → نكرر التقسيم','sn');},cap:'نقسم على الجذر، ثم نكرر على الفروع غير الصافية.',math:[['Overcast','صافي: Yes'],['Sunny','نقسم بـ Humidity'],['Rain','نقسم بـ Wind']],note:'كل فرع غير صافي نعيد فيه نفس الحساب على بياناته هو بس.'},
+{d:function(){gTree({o:[340,30,'Outlook',100],h:[140,120,'Humidity',100],y1:[340,120,'Yes',60,1],w:[540,120,'Wind',80],n1:[80,220,'No',60,1],y2:[200,220,'Yes',60,1],n2:[480,220,'No',60,1],y3:[600,220,'Yes',60,1]},[['o','h','Sunny'],['o','y1','Overcast'],['o','w','Rain'],['h','n1','High'],['h','y2','Normal'],['w','n2','Strong'],['w','y3','Weak']],['o','h','n1']);},cap:'الشجرة النهائية، ونتوقع اليوم الجديد.',math:[['المسار','Outlook = Sunny → Humidity = High'],['التوقع','No']],note:'الحرارة ما احتجناها أبداً. وهذي ميزة الشجرة: تستخدم الخصائص المفيدة بس.'},
+{d:function(){gGrid([['اختر أفضل خاصية','highest gain'],['اجعلها السؤال','node'],['فرع لكل قيمة','branch'],['وزّع الأمثلة','sort examples'],['صافي؟ وقّف','else repeat']],3,null,true);},cap:'خوارزمية [[ID3]] كما في السلايد.',math:[['الأفضل','highest information gain'],['التوقف','perfectly classified']],note:'خمس خطوات تتكرر على كل فرع لين تصير كل الأوراق صافية.'},
+{d:function(){gTree({o:[340,30,'Outlook',100],h:[140,120,'Humidity',100],y1:[340,120,'Yes',60,1],w:[540,120,'Wind',80],n1:[80,220,'No',60,1],y2:[200,220,'Yes',60,1],n2:[480,220,'No',60,1],y3:[600,220,'Yes',60,1]},[['o','h','Sunny'],['o','y1','Overcast'],['o','w','Rain'],['h','n1','High'],['h','y2','Normal'],['w','n2','Strong'],['w','y3','Weak']],['y1','y2','y3']);},cap:'ميزة الشجرة: [[interpretable]]، مو صندوق أسود.',math:[['قاعدة نعم','(Overcast) ∨ (Rain ∧ Weak) ∨ (Sunny ∧ Normal)']],note:'الرمز ∨ يعني أو، و ∧ يعني و. وتقرأ القاعدة من الأوراق الخضراء، وهذا مهم للمستخدم لأنه يفهم ليش النموذج قرر.'}
+];
+
+/* ---------- extra term maps ---------- */
+TMAPS.c1=[['تنقيب البيانات','data mining'],['تجهيز البيانات','preprocessing'],['التجميع','clustering'],['التصنيف','classification'],['الانحدار','regression'],['التحديات','challenges']];
+TMAPS.c2=[['الموجّه','supervised'],['غير الموجّه','unsupervised'],['تعلم الآلة','machine learning'],['التجميع','clustering'],['انحدار','regression'],['تصنيف','classification']];
+TMAPS.h3a=[['الفرضية','hypothesis'],['الباراميترات','parameters'],['الميل','slope'],['القاع','minimum'],['الوعاء','bowl'],['الأمثلة','training examples']];
+TMAPS.h3c=[['التوحيد','normalization'],['توحيد المقياس','feature scaling'],['الانحراف المعياري','standard deviation'],['الانحراف','standard deviation σ'],['المتوسط','mean μ'],['منحنى','curve'],['القوى','powers']];
+TMAPS.cv=[['بيانات التدريب','training set'],['بيانات التحقق','validation set'],['بيانات الاختبار','test set'],['الأجزاء','folds'],['الجزء','fold'],['لامدا','λ']];
+TMAPS.tx=[['المستند','document'],['المستندات','documents'],['المفردات','vocabulary'],['الكلمة','term'],['حقيبة الكلمات','Bag of Words'],['مزعجة','spam']];
+TMAPS.dt=[['الجذر','root'],['الورقة','leaf'],['الأوراق','leaves'],['الفرع','branch'],['الإنتروبي','entropy'],['المكسب','information gain'],['الشجرة','tree'],['الجشع','greedy'],['صافية','pure'],['صافي','pure'],['الخلط','impurity']];
+
+/* ---------- board ---------- */
+var AR=/[؀-ۿ]/;
+function board(id,S,chips,label){
+  var root=document.getElementById(id),i=0;
+  function mk(tag,cls,parent,text){var e=document.createElement(tag);if(cls){e.className=cls;}if(text){e.textContent=text;}(parent||root).appendChild(e);return e;}
+  if(chips){var cw=mk('div','chips');chips.forEach(function(c){var b=mk('button','',cw,c[0]);b.type='button';b.addEventListener('click',function(){i=c[1];draw();});});}
+  var sc=mk('div','scroller');
+  var svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 680 300');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);sc.appendChild(svg);
+  var g=document.createElementNS(NS,'g');svg.appendChild(g);
+  var notes=mk('div','notes');notes.setAttribute('aria-live','polite');
+  var count=mk('div','count',notes),cap=mk('div','cap',notes),math=mk('div','math',notes),note=mk('div','note',notes);
+  var pager=mk('div','pager');
+  var next=mk('button','next',pager,'التالي');next.type='button';
+  var prev=mk('button','prev',pager,'رجوع');prev.type='button';
+  function draw(){
+    var s=S[i];
+    while(g.firstChild){g.removeChild(g.firstChild);}
+    G=g;s.d();
+    count.textContent='خطوة '+(i+1)+' من '+S.length;
+    var an=annotate([s.cap,s.note],id.slice(2));rich(cap,an.out[0],an.store);rich(note,an.out[1],an.store);
+    while(math.firstChild){math.removeChild(math.firstChild);}
+    s.math.forEach(function(r){
+      var row=mk('div','mrow',math);mk('span','k',row,r[0]);
+      var val=mk('span','v',row,r[1]);
+      if(AR.test(r[1])){val.className='v ar';val.dir='rtl';}else{val.dir='ltr';}
+    });
+    prev.disabled=i===0;
+    next.textContent=i===S.length-1?'من البداية':'التالي';
+  }
+  next.addEventListener('click',function(){i=i===S.length-1?0:i+1;draw();});
+  prev.addEventListener('click',function(){if(i>0){i--;draw();}});
+  draw();
+}
+board('b-gd',S_GD,null,'ثلاث نقاط وخط يتغير ميلانه مع كل خطوة حتى يمر عليها');
+board('b-lr',S_LR,[['الفكرة',0],['السيغمويد',4],['حد القرار',9],['الخسارة',15],['التدريب',20],['تعدد الفئات',30]],'رسمات الانحدار اللوجستي: منحنى السيغمويد وحد القرار ومنحنيات الخسارة والنزول التدريجي والسوفت ماكس');
+board('b-nn',S_NN,[['العصبون',0],['الشبكة',5],['المثال المحلول',14],['التقييم',20]],'رسمة العصبون والشبكة والمثال المحلول ومصفوفة الالتباس');
+board('b-svm',S_SVM,[['الفكرة',0],['الخطوط الثلاثة',6],['مثال السلايدات',8],['عرض الشارع',17],['الكيرنل',24],['التقييم',32]],'رسمات آلة المتجهات الداعمة: الشارع والمتجهات الداعمة ومثال الشبكة والكيرنل ومقاييس التقييم');
+board('b-pca',S_PCA,[['الفكرة',0],['ضغط البيانات',4],['اختيار الاتجاه',10],['المقارنة بالانحدار',17],['التطبيق',20]],'رسمات تقليل الأبعاد: الإسقاط على خط، واختيار الاتجاه، والمقارنة بالانحدار، وخطوات التطبيق');
+board('b-c1',S_C1,[['المراحل',0],['التطبيقات',4],['نوع الخوارزمية',5]],'رسمات مراحل تنقيب البيانات وتطبيقاته ونوع الخوارزمية');
+board('b-c2',S_C2,null,'رسمة الفرق بين التعلم الموجّه وغير الموجّه');
+board('b-h3a',S_H3A,[['الفرضية',0],['التكلفة',2],['النزول',5],['اختيار α',7]],'رسمات الفرضية ودالة التكلفة والنزول التدريجي واختيار معدل التعلم');
+board('b-h3c',S_H3C,[['عدة متغيرات',0],['توحيد المقياس',2],['كثير الحدود',8]],'رسمات الانحدار بعدة متغيرات وتوحيد المقياس وكثير الحدود');
+board('b-cv',S_CV,[['المشكلة',0],['التقسيم',1],['K-Fold',7]],'رسمات تقسيم البيانات والتحقق المتقاطع');
+board('b-tx',S_TX,[['TF-IDF',0],['المتجه',5],['المصنف',7]],'رسمات حساب TF-IDF ومصنف الرسائل المزعجة');
+board('b-dt',S_DT,[['الشجرة',0],['P و NP',3],['Entropy',7],['مثال التنس',15],['ID3',19]],'رسمات شجرة القرار والإنتروبي ومكسب المعلومات');
+board('b-ls',S_LS,[['المشكلة',0],['Batch',2],['SGD',4],['Mini-batch',8],['Online',11],['Map-reduce',13]],'رسمات التعلم من البيانات الضخمة: مسارات النزول، وتقسيم البيانات، والتعلم المستمر، وتوزيع الجمع على الأجهزة');
+board('b-nb',S_NB,[['البيانات',0],['معادلة بايز',2],['الافتراضات',4],['العدّ',8],['الحل',13]],'رسمات بايز الساذج: جدول اللعب، ومعادلة بايز، وجداول التكرار، وحساب اليوم');
+board('b-km',S_KM,[['الفكرة',0],['الدورة',3],['التكلفة',9],['عدد المجموعات',12],['المسافات',13]],'نقاط تتلون حسب مجموعتها ومراكز تتحرك مع كل خطوة');
+})();
+</script>
+
+</html>
